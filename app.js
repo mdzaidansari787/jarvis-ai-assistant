@@ -52,6 +52,19 @@ function showToast(message) {
   }, 2500);
 }
 
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker
+      .register("./sw.js")
+      .then(() => {
+        console.log("JARVIS offline system activated.");
+      })
+      .catch((error) => {
+        console.error("Service Worker error:", error);
+      });
+  });
+}
+
 document.querySelectorAll("[data-tool]").forEach((button) => {
   button.addEventListener("click", () => {
     const tool = button.dataset.tool;
