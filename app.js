@@ -24,52 +24,47 @@ function addMessage(text, sender) {
   chatWindow.scrollTop = chatWindow.scrollHeight;
 }
 
-chatForm.addEventListener("submit", function (event) {
+function getReply(text) {
+  const msg = text.toLowerCase();
+
+  if (msg.includes("hello") || msg.includes("hi"))
+    return "Hello! I am JARVIS. How can I assist you?";
+
+  if (msg.includes("your name"))
+    return "I am JARVIS, your personal AI assistant.";
+
+  if (msg.includes("time"))
+    return "The current time is " +
+      new Date().toLocaleTimeString();
+
+  if (msg.includes("date"))
+    return "Today's date is " +
+      new Date().toLocaleDateString();
+
+  if (msg.includes("who are you"))
+    return "I am JARVIS, designed to assist you.";
+
+  if (msg.includes("help"))
+    return "Certainly. Tell me what you need help with.";
+
+  return "I received your message. My AI connection is not configured yet.";
+}
+
+chatForm.addEventListener("submit", function(event) {
   event.preventDefault();
 
-  const message = messageInput.value.trim();
-  if (!message) return;
+  const text = messageInput.value.trim();
+  if (!text) return;
 
-  addMessage(message, "user");
+  addMessage(text, "user");
   messageInput.value = "";
 
   setTimeout(() => {
-    addMessage(
-      "Your message has been received. My AI brain will be connected in Stage 2.",
-      "assistant"
-    );
+    addMessage(getReply(text), "assistant");
   }, 500);
 });
 
-function showToast(message) {
-  if (!toast) return;
-
-  toast.textContent = message;
-  toast.classList.add("show");
-
-  setTimeout(() => {
-    toast.classList.remove("show");
-  }, 2500);
-}
-
-if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => {
-    navigator.serviceWorker
-      .register("./sw.js")
-      .then(() => {
-        console.log("JARVIS offline system activated.");
-      })
-      .catch((error) => {
-        console.error("Service Worker error:", error);
-      });
-  });
-}
-
-document.querySelectorAll("[data-tool]").forEach((button) => {
-  button.addEventListener("click", () => {
-    const tool = button.dataset.tool;
-    showToast(`${tool} module will be available in a future update.`);
-  });
-});
-
-console.log("JARVIS interface initialized successfully.");
+addMessage(
+  "Systems online. Hello! I am JARVIS. How may I assist you?",
+  "assistant"
+);
