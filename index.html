@@ -114,9 +114,22 @@ body:not(:has(.message.user)) .bubble{background:none;font-size:19px;color:#cfe2
       }
       return oldReply(text);
     };
-    const askOld = window.askBrain;
+        const askOld = window.askBrain;
     window.askBrain = function (text) {
-      return askOld("(Answer carefully and accurately. Check maths and logic. If unsure, say so. Never invent facts. Reply in my language.)\n" + text);
+      const t = text.toLowerCase();
+      const pick = t.match(/\b(english|eng|hindi|hinglish)\s*(?:me|mein|mei|m)?\s*(?:hi\s+)?(?:reply|rply|jawab|answer|bolo|bolna|baat karo|baat kro|bat kro)/) ||
+        t.match(/\b(?:reply|answer|talk|speak)(?: to me)?(?: only)? in (english|hindi|hinglish)/) ||
+        text.match(/(अंग्रेज़ी|अंग्रेजी|हिंदी|हिन्दी|हिंग्लिश) में (?:ही )?(?:जवाब|बात करो|बोलो)/);
+      const names = { eng: "english", "अंग्रेज़ी": "english", "अंग्रेजी": "english", "हिंदी": "hindi", "हिन्दी": "hindi", "हिंग्लिश": "hinglish" };
+      let lang = "";
+      try {
+        if (pick) localStorage.setItem("jarvis-lang", names[pick[1]] || pick[1]);
+        if (/auto language|language auto|jis language me/.test(t)) localStorage.removeItem("jarvis-lang");
+        lang = localStorage.getItem("jarvis-lang") || "";
+      } catch (e) {
+        if (pick) lang = names[pick[1]] || pick[1];
+      }
+      return askOld(lang ? "[LANG:" + lang + "] " + text : text);
     };
     function tick() {
       document.getElementById("clock").textContent = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
