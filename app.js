@@ -128,7 +128,7 @@ chatForm.addEventListener("submit", async function (event) {
       error.name === "AbortError"
         ? "The brain took too long to answer."
         : error.message || "Unknown error";
-    bubble.textContent = getFallbackReply(text);
+    bubble.textContent = getFallbackReply(text) + " [Reason: " + reason + "]";
     showToast("Brain problem: " + reason);
     console.error("JARVIS brain error:", error);
   } finally {
