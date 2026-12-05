@@ -2,65 +2,67 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#070b12">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="theme-color" content="#05060c">
   <title>J.A.R.V.I.S.</title>
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="style.css?v=6">
+  <style>
+*{box-sizing:border-box;margin:0;padding:0}[hidden]{display:none!important}
+:root{--c:#6fe8ff;--r:#ff3b4e;--g:#ffc45c}
+body{background:#05060c;color:#eef6ff;font-family:system-ui,Roboto,sans-serif;height:100vh;height:100dvh;overflow:hidden}
+.bg{position:fixed;inset:0;pointer-events:none;overflow:hidden;background:radial-gradient(circle at 0 0,#7a0f2255,transparent 55%),radial-gradient(circle at 100% 100%,#0b3a9a66,transparent 60%)}
+.bg::before{content:"";position:absolute;inset:-200px 0 0;background-image:radial-gradient(#ffffff88 1px,transparent 1.6px),radial-gradient(#6fe8ff77 1px,transparent 1.6px);background-size:97px 101px,163px 149px;background-position:0 0,40px 70px;opacity:.35;animation:drift 30s linear infinite}
+@keyframes drift{to{transform:translateY(149px)}}
+.app{position:relative;display:flex;flex-direction:column;height:100%;max-width:720px;margin:auto}
+header{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;font-size:12px;letter-spacing:2px;color:#9fb4cc;position:relative;z-index:5}
+header i{display:inline-block;width:8px;height:8px;border-radius:50%;background:#59f0a0;box-shadow:0 0 10px #59f0a0;margin-right:8px;animation:blink 2s infinite}
+@keyframes blink{50%{opacity:.35}}
+.voice-settings summary{list-style:none;font-size:22px;cursor:pointer;width:36px;text-align:center}.voice-settings summary::-webkit-details-marker{display:none}
+.sheet{position:absolute;right:12px;top:56px;width:min(310px,92vw);background:#0d1220f5;border:1px solid #6fe8ff33;border-radius:18px;padding:6px 16px 16px;letter-spacing:0;box-shadow:0 20px 50px #000}
+.opt{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px;font-size:14px;color:#dce8f5}.opt.check{justify-content:flex-start}
+select{max-width:55%;background:#050912;color:#fff;border:1px solid #ffffff22;border-radius:8px;padding:7px}
+.small-btn{margin-top:14px;width:100%;padding:10px;border-radius:10px;border:1px solid #6fe8ff66;background:none;color:var(--c)}
+.core-wrap{--s:270px;width:var(--s);height:var(--s);flex:none;margin:4vh auto 2vh;position:relative;transition:.5s}
+.core-wrap svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.spin{transform-origin:150px 150px;animation:spin 24s linear infinite}.spin.rev{animation-duration:9s;animation-direction:reverse}.spin.mid{animation-duration:14s}
+@keyframes spin{to{transform:rotate(360deg)}}
+.glow{position:absolute;inset:18%;border-radius:50%;background:radial-gradient(circle,#6fe8ff66,#1673b833 50%,transparent 70%);animation:breathe 3.2s ease-in-out infinite}
+@keyframes breathe{50%{transform:scale(1.22);opacity:.7}}
+.name{position:absolute;inset:0;display:grid;place-items:center;font-weight:800;font-size:calc(var(--s)*.105);letter-spacing:.16em;padding-left:.16em;color:#fff;text-shadow:0 0 6px #000,0 0 14px var(--c),0 0 30px var(--c)}
+.listening .glow{background:radial-gradient(circle,#ff3b4e99,transparent 70%);animation-duration:.9s}.listening .spin{animation-duration:4s}
+.speaking .glow{background:radial-gradient(circle,#ffc45c99,transparent 70%);animation-duration:.7s}
+body:has(.message.user) .core-wrap{--s:150px;margin:0 auto 6px}
+.chat-window{flex:1;min-height:0;overflow-y:auto;padding:8px 18px}
+body:not(:has(.message.user)) .chat-window{text-align:center}
+body:not(:has(.message.user)) .message{justify-content:center}body:not(:has(.message.user)) .avatar{display:none}
+body:not(:has(.message.user)) .bubble{background:none;font-size:19px;color:#cfe2f5}
+.message{display:flex;gap:10px;margin-bottom:16px}.message.user{justify-content:flex-end}
+.avatar{flex:0 0 28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;border:1px solid var(--c);color:var(--c);box-shadow:0 0 10px #6fe8ff66}
+.bubble{max-width:85%;font-size:15px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;padding:3px 0}
+.user .bubble{background:linear-gradient(135deg,#b01e35,#6d1230);padding:10px 15px;border-radius:20px 20px 5px 20px}
+.dock{padding:8px 12px calc(10px + env(safe-area-inset-bottom))}
+.composer{display:flex;align-items:center;gap:6px;background:#141a29e6;border:1px solid #ffffff1c;border-radius:30px;padding:6px 6px 6px 18px}
+.composer:focus-within{border-color:#6fe8ff88;box-shadow:0 0 22px #6fe8ff2e}
+.composer input{flex:1;min-width:0;background:none;border:0;outline:0;color:#fff;font-size:16px}
+.composer button{width:44px;height:44px;flex:none;border:0;border-radius:50%;font-size:18px;cursor:pointer}
+.mic-btn{background:#ffffff12;color:#fff}.mic-btn.active{background:var(--r);animation:blink 1s infinite}
+.send-btn{background:linear-gradient(135deg,#8ff0ff,#2c8fe0);color:#04101c}
+.stop-row{display:flex;justify-content:center}.stop-btn{margin-bottom:8px;padding:8px 22px;border-radius:20px;border:1px solid var(--r);background:#2a0b12;color:#ffb3bb}
+.note{display:flex;justify-content:center;align-items:center;gap:8px;margin-top:8px;font-size:10px;letter-spacing:1.5px;color:#6f86a3}
+.wave{display:none;gap:3px;height:12px}.wave.on{display:inline-flex}.wave i{width:3px;background:var(--c);animation:wv .8s infinite}.wave i:nth-child(even){animation-delay:.25s}
+@keyframes wv{0%,100%{transform:scaleY(.25)}50%{transform:scaleY(1)}}
+.toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);opacity:0;pointer-events:none;background:#1a2338;padding:10px 16px;border-radius:12px;font-size:13px;width:max-content;max-width:90%;text-align:center;transition:.2s}.toast.show{opacity:1}
+@media(max-height:560px){.core-wrap,body:has(.message.user) .core-wrap{--s:110px;margin:0 auto}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
 </head>
 <body>
-  <div class="app-shell">
-    <header class="topbar">
-      <div class="brand">
-        <div class="brand-mark"><span></span></div>
-        <div>
-          <div class="brand-name">J.A.R.V.I.S.</div>
-          <div class="brand-sub">PERSONAL INTELLIGENCE SYSTEM</div>
-        </div>
-      </div>
-      <div class="status"><i></i> SYSTEM READY</div>
-    </header>
-
-    <main>
-      <section class="hero">
-        <div class="eyebrow">PERSONAL AI INTERFACE <span>•</span> PROTOTYPE 01</div>
-        <div class="core-wrap" id="coreWrap">
-          <div class="orbit"></div>
-          <div class="orbit orbit-two"></div>
-          <div class="core"><div class="core-inner"><span>J</span></div></div>
-        </div>
-        <h1>Good day.</h1>
-        <p class="hero-copy">All systems are standing by.</p>
-        <div class="quick-stats">
-          <div><span class="stat-dot"></span><small>CORE</small><b>READY</b></div>
-          <div><span class="stat-dot blue"></span><small>NETWORK</small><b>STANDBY</b></div>
-          <div><span class="stat-dot gold"></span><small>MEMORY</small><b>LOCAL</b></div>
-        </div>
-      </section>
-
-      <section class="panel">
-        <div class="panel-heading">
-          <div>
-            <div class="section-kicker">COMMUNICATION</div>
-            <h2>Talk to JARVIS</h2>
-          </div>
-          <span class="version">V 0.3</span>
-        </div>
-        <div class="chat-window" id="chatWindow" aria-live="polite"></div>
-        <form class="composer" id="chatForm">
-          <input id="messageInput" type="text" placeholder="Type or tap the mic..." autocomplete="off">
-          <button class="mic-btn" id="micBtn" type="button" aria-label="Speak">🎤</button>
-          <button class="send-btn" type="submit" aria-label="Send">➤</button>
-        </form>
-        <div class="stop-row">
-          <button class="stop-btn" id="stopBtn" type="button" hidden>STOP</button>
-        </div>
-        <div class="composer-note">
-          <span class="wave" id="wave"><i></i><i></i><i></i><i></i><i></i></span>
-          <span id="voiceStatus">AI ONLINE</span>
-        </div>
-        <details class="voice-settings" id="voiceSettings">
-          <summary>VOICE SETTINGS</summary>
+  <div class="bg"></div>
+  <div class="app">
+    <header>
+      <div><i></i>ONLINE · <span id="clock"></span></div>
+      <details class="voice-settings" id="voiceSettings">
+          <summary aria-label="Voice settings">⚙</summary><div class="sheet">
           <label class="opt check"><input type="checkbox" id="optSpeak"> Speak replies</label>
           <label class="opt check"><input type="checkbox" id="optConversation"> Conversation mode</label>
           <label class="opt">Mic language
@@ -81,41 +83,46 @@
             <select id="optVoice"><option value="">Automatic</option></select>
           </label>
           <button class="small-btn" id="testVoiceBtn" type="button">TEST VOICE</button>
-        </details>
-      </section>
-
-      <section class="tools">
-        <div class="section-kicker">COMMAND CENTRE</div>
-        <div class="panel-heading"><h2>Quick access</h2></div>
-        <div class="tool-grid">
-          <button class="tool-card" type="button" data-tool="Memory"><span class="tool-icon">◇</span><b>Memory</b><small>Coming soon</small></button>
-          <button class="tool-card" type="button" data-tool="Web search"><span class="tool-icon">⌕</span><b>Web search</b><small>Coming soon</small></button>
-          <button class="tool-card" type="button" data-tool="Reminders"><span class="tool-icon">◷</span><b>Reminders</b><small>Coming soon</small></button>
-          <button class="tool-card" type="button" data-tool="Settings"><span class="tool-icon">⚙</span><b>Settings</b><small>Voice options</small></button>
-        </div>
-      </section>
-    </main>
-
-    <footer><span>J.A.R.V.I.S. · PROTOTYPE 01</span><span>BUILT FOR ANDROID</span></footer>
+        </div></details>
+    </header>
+    <div class="core-wrap" id="coreWrap"><div class="glow"></div><svg viewBox="0 0 300 300" fill="none" aria-hidden="true">
+<circle class="spin" cx="150" cy="150" r="144" stroke="#6fe8ff" stroke-opacity=".5" stroke-width="6" stroke-dasharray="2 9"/>
+<circle class="spin rev" cx="150" cy="150" r="128" stroke="#ff3b4e" stroke-width="3" stroke-linecap="round" stroke-dasharray="150 118"/>
+<circle class="spin mid" cx="150" cy="150" r="113" stroke="#ffc45c" stroke-width="2" stroke-dasharray="60 30 8 30"/>
+<circle cx="150" cy="150" r="98" stroke="#6fe8ff" stroke-width="2" fill="#06182acc"/>
+<circle class="spin rev" cx="150" cy="150" r="86" stroke="#6fe8ff" stroke-opacity=".8" stroke-width="9" stroke-dasharray="30 15"/>
+</svg><div class="name">JARVIS</div></div>
+    <div class="chat-window" id="chatWindow" aria-live="polite"></div>
+    <div class="dock">
+      <div class="stop-row"><button class="stop-btn" id="stopBtn" type="button" hidden>STOP</button></div>
+      <form class="composer" id="chatForm">
+        <input id="messageInput" type="text" placeholder="Ask JARVIS..." autocomplete="off">
+        <button class="mic-btn" id="micBtn" type="button" aria-label="Speak">🎤</button>
+        <button class="send-btn" type="submit" aria-label="Send">➤</button>
+      </form>
+      <div class="note"><span class="wave" id="wave"><i></i><i></i><i></i><i></i><i></i></span><span id="voiceStatus">AI ONLINE</span></div>
+    </div>
   </div>
-
   <div class="toast" id="toast" role="status"></div>
   <script src="app.js?v=6"></script>
-<script>
-  const oldReply = window.getLocalReply;
-  window.getLocalReply = function (text) {
-    const asked = /who (has )?(created|made|built|developed|designed) (you|u|jarvis)\b|who('s| is) your (creator|maker|developer|owner)|(tumhe|tumko|tujhe|aapko|apko) (kisne|kis ne) banaya|(kisne|kis ne) banaya (hai )?(tumhe|tumko|tujhe|aapko|apko)|(तुम्हें|तुमको|आपको) किसने बनाया/i;
-    if (asked.test(text)) {
-      return "I was created by Genius Billionaire Playboy Philanthropist Md Zaid Ansari aka Zaidu.";
-    }
-    return oldReply(text);
-  };
-</script>
   <script>
+    const oldReply = window.getLocalReply;
+    window.getLocalReply = function (text) {
+      const asked = /who (has )?(created|made|built|developed|designed) (you|u|jarvis)\b|who('s| is) your (creator|maker|developer|owner)|(tumhe|tumko|tujhe|aapko|apko) (kisne|kis ne) banaya|(kisne|kis ne) banaya (hai )?(tumhe|tumko|tujhe|aapko|apko)|(तुम्हें|तुमको|आपको) किसने बनाया/i;
+      if (asked.test(text)) {
+        return "I was created by Genius Billionaire Playboy Philanthropist Md Zaid Ansari aka Zaidu.";
+      }
+      return oldReply(text);
+    };
     const askOld = window.askBrain;
     window.askBrain = function (text) {
       return askOld("(Answer carefully and accurately. Check maths and logic. If unsure, say so. Never invent facts. Reply in my language.)\n" + text);
     };
+    function tick() {
+      document.getElementById("clock").textContent = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    }
+    tick();
+    setInterval(tick, 1000);
   </script>
 </body>
 </html>
