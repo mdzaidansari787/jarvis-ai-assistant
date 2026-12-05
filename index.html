@@ -101,5 +101,15 @@
 
   <div class="toast" id="toast" role="status"></div>
   <script src="app.js?v=6"></script>
+<script>
+  const oldReply = window.getLocalReply;
+  window.getLocalReply = function (text) {
+    const asked = /who (has )?(created|made|built|developed|designed) (you|u|jarvis)\b|who('s| is) your (creator|maker|developer|owner)|(tumhe|tumko|tujhe|aapko|apko) (kisne|kis ne) banaya|(kisne|kis ne) banaya (hai )?(tumhe|tumko|tujhe|aapko|apko)|(तुम्हें|तुमको|आपको) किसने बनाया/i;
+    if (asked.test(text)) {
+      return "I was created by Genius Billionaire Playboy Philanthropist Md Zaid Ansari aka Zaidu.";
+    }
+    return oldReply(text);
+  };
+</script>
 </body>
 </html>
