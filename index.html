@@ -111,5 +111,11 @@
     return oldReply(text);
   };
 </script>
+  <script>
+    const askOld = window.askBrain;
+    window.askBrain = function (text) {
+      return askOld("(Answer carefully and accurately. Check maths and logic. If unsure, say so. Never invent facts. Reply in my language.)\n" + text);
+    };
+  </script>
 </body>
 </html>
