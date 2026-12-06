@@ -166,15 +166,6 @@ body:not(:has(.message.user)) .bubble{font-size:23px;line-height:1.35;color:#fff
     </div>
   </div>
   <div class="toast" id="toast" role="status"></div>
-  <script>
-window.onerror = function (msg, src, line) {
-  document.body.insertAdjacentHTML(
-    "afterbegin",
-    '<div style="position:fixed;top:0;left:0;right:0;z-index:99;background:#900;color:#fff;padding:8px;font-size:12px">' +
-      msg + " (line " + line + ")</div>"
-  );
-};
-</script>
-<script src="app.js"></script>
+  <script src="app.js?v=4"></script>
 </body>
 </html>
