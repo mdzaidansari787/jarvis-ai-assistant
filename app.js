@@ -87,6 +87,7 @@ function addMessage(text, sender) {
 
   const bubble = document.createElement("div");
   bubble.className = "bubble";
+  bubble.style.whiteSpace = "pre-wrap";
   bubble.textContent = text;
 
   message.appendChild(bubble);
@@ -377,6 +378,75 @@ function stopEverything() {
     }
   }
   stopSpeaking();
+  finishReveal();
+}
+
+// ---------- Word-by-word text reveal ----------
+let revealTimer = null;
+let revealState = null; // { bubble, text } while a reveal is running
+
+// Show the full text immediately and stop the reveal
+function finishReveal() {
+  if (revealTimer) {
+    clearInterval(revealTimer);
+    revealTimer = null;
+  }
+  if (revealState) {
+    revealState.bubble.textContent = revealState.text;
+    revealState = null;
+    chatWindow.scrollTop = chatWindow.scrollHeight;
+  }
+}
+
+// Types the text into the bubble one word at a time
+function revealText(bubble, text) {
+  finishReveal();
+  const words = text.match(/\S+\s*/g) || [text];
+  const rate = parseFloat(settings.speed) || 1;
+  // If JARVIS is also speaking, go at about speaking pace. Otherwise go quicker.
+  const willSpeak = !!synth && settings.speak;
+  const delay = willSpeak ? Math.round(300 / rate) : 45;
+
+  bubble.textContent = "";
+  revealState = { bubble: bubble, text: text };
+  let shown = 0;
+
+  revealTimer = setInterval(() => {
+    if (!revealState || revealState.bubble !== bubble) {
+      clearInterval(revealTimer);
+      revealTimer = null;
+      return;
+    }
+    shown++;
+    bubble.textContent = words.slice(0, shown).join("");
+    chatWindow.scrollTop = chatWindow.scrollHeight;
+    if (shown >= words.length) {
+      clearInterval(revealTimer);
+      revealTimer = null;
+      revealState = null;
+    }
+  }, delay);
+}
+
+function whenRevealDone(callback) {
+  if (!revealTimer) {
+    callback();
+    return;
+  }
+  setTimeout(() => whenRevealDone(callback), 100);
+}
+
+// Speaks the reply (if speaking is on) while the text is being revealed
+function speakReply(text) {
+  const willSpeak = !!synth && settings.speak;
+  if (willSpeak) {
+    speak(text, () => {
+      finishReveal();
+      afterReply();
+    });
+  } else {
+    whenRevealDone(afterReply);
+  }
 }
 
 // ---------- Handling one message ----------
@@ -391,14 +461,16 @@ function afterReply() {
 async function handleUserText(text) {
   if (!text || waiting) return;
 
+  finishReveal();
   addMessage(text, "user");
   messageInput.value = "";
 
   // Exact local answers first (time and date)
   const local = getLocalReply(text);
   if (local) {
-    addMessage(local, "assistant");
-    speak(local, afterReply);
+    const localBubble = addMessage("", "assistant");
+    revealText(localBubble, local);
+    speakReply(local);
     return;
   }
 
@@ -408,13 +480,13 @@ async function handleUserText(text) {
 
   try {
     const reply = await askBrain(text);
-    bubble.textContent = reply;
     history.push({ role: "user", content: text });
     history.push({ role: "assistant", content: reply });
     history = history.slice(-10);
     waiting = false;
     updateUI();
-    speak(reply, afterReply);
+    revealText(bubble, reply);
+    speakReply(reply);
   } catch (error) {
     const reason =
       error.name === "AbortError"
