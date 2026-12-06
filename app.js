@@ -242,8 +242,10 @@ function getPhoneAction(text) {
 function addActionButton(bubble, label, url) {
   const a = document.createElement("a");
   a.href = url;
-  a.target = "_blank";
-  a.rel = "noopener";
+    if (url.indexOf("http") === 0) {
+    a.target = "_blank";
+    a.rel = "noopener";
+  }
   a.textContent = label;
   a.style.cssText =
     "display:block;margin-top:10px;padding:10px 16px;border-radius:20px;" +
