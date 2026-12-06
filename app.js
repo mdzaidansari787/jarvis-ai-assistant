@@ -1,4 +1,4 @@
-// ===== JARVIS app.js (clean version: voice + reveal + language + male voice) =====
+// ===== JARVIS app.js (voice + reveal + language + male voice + phone actions) =====
 
 // If your Worker address is different, change ONLY this line:
 const BRAIN_URL = "https://jarvis-ai-brain.zaiduu1911.workers.dev";
@@ -150,6 +150,76 @@ function getLocalReply(text) {
     return "Today's date is " + new Date().toLocaleDateString();
 
   return null;
+}
+
+// ---------- Phone actions (YouTube, Google, alarm) ----------
+const FILLER =
+  /\b(youtube|yt|google|kholo|khol|do|open|play|chalao|chala|search|karo|kro|kar|par|pe|on|me|mein|se|ke|liye|for|mujhe|please|plz|jarvis)\b/g;
+
+function getPhoneAction(text) {
+  const low = text.toLowerCase();
+
+  // Alarm: "set alarm for 7:30 am", "subah 6 baje alarm lagao"
+  if (/\balarm\b/.test(low)) {
+    const m = low.match(/(\d{1,2})(?::(\d{2}))?\s*(am|pm|baje|bje)?/);
+    if (!m) return { reply: "Alarm kis time ka lagana hai? Jaise: alarm 7:30 am." };
+    let h = parseInt(m[1], 10);
+    const min = m[2] ? parseInt(m[2], 10) : 0;
+    const pm = m[3] === "pm" || /shaam|raat|evening|night|dopahar|afternoon/.test(low);
+    if (pm && h < 12) h += 12;
+    if (m[3] === "am" && h === 12) h = 0;
+    if (h > 23 || min > 59) return { reply: "Ye time sahi nahi lag raha. Dobara batao." };
+    const hh = String(h).padStart(2, "0");
+    const mm = String(min).padStart(2, "0");
+    return {
+      reply: "Alarm " + hh + ":" + mm + " ke liye ready hai. Neeche button dabao.",
+      label: "SET ALARM " + hh + ":" + mm,
+      url:
+        "intent:#Intent;action=android.intent.action.SET_ALARM;i.android.intent.extra.alarm.HOUR=" +
+        h + ";i.android.intent.extra.alarm.MINUTES=" + min +
+        ";S.android.intent.extra.alarm.MESSAGE=JARVIS;end",
+    };
+  }
+
+  // YouTube
+  if (/\b(youtube|yt)\b/.test(low)) {
+    const q = low.replace(FILLER, " ").replace(/\s+/g, " ").trim();
+    return {
+      reply: q ? "YouTube par '" + q + "' search ready hai." : "YouTube ready hai.",
+      label: q ? "OPEN YOUTUBE: " + q : "OPEN YOUTUBE",
+      url: q
+        ? "https://www.youtube.com/results?search_query=" + encodeURIComponent(q)
+        : "https://www.youtube.com",
+    };
+  }
+
+  // Google search
+  if (/\bgoogle\b/.test(low) || /^(search|google)\b/.test(low)) {
+    const q = low.replace(FILLER, " ").replace(/\s+/g, " ").trim();
+    if (!q) return { reply: "Kya search karna hai?" };
+    return {
+      reply: "Google par '" + q + "' search ready hai.",
+      label: "SEARCH GOOGLE: " + q,
+      url: "https://www.google.com/search?q=" + encodeURIComponent(q),
+    };
+  }
+
+  return null;
+}
+
+// Adds a tappable button under a message
+function addActionButton(bubble, label, url) {
+  const a = document.createElement("a");
+  a.href = url;
+  a.target = "_blank";
+  a.rel = "noopener";
+  a.textContent = label;
+  a.style.cssText =
+    "display:block;margin-top:10px;padding:10px 16px;border-radius:20px;" +
+    "border:1px solid #6fe8ff;color:#6fe8ff;text-decoration:none;font-size:13px;" +
+    "font-weight:700;letter-spacing:1px;text-align:center;word-break:break-word";
+  bubble.appendChild(a);
+  chatWindow.scrollTop = chatWindow.scrollHeight;
 }
 
 // Old offline replies, used only if the AI brain is unreachable
@@ -538,7 +608,20 @@ async function handleUserText(text) {
     saveSettings();
   }
 
-  // Exact local answers first (identity, time, date)
+  // Phone actions first (alarm, YouTube, Google)
+  const action = getPhoneAction(text);
+  if (action) {
+    const actionBubble = addMessage("", "assistant");
+    revealText(actionBubble, action.reply);
+    speakReply(action.reply);
+    if (action.url) {
+      // Add the button after the text has finished appearing
+      whenRevealDone(() => addActionButton(actionBubble, action.label, action.url));
+    }
+    return;
+  }
+
+  // Exact local answers (identity, time, date)
   const local = getLocalReply(text);
   if (local) {
     const localBubble = addMessage("", "assistant");
@@ -554,118 +637,4 @@ async function handleUserText(text) {
   try {
     const reply = await askBrain(text);
     history.push({ role: "user", content: text });
-    history.push({ role: "assistant", content: reply });
-    history = history.slice(-10);
-    waiting = false;
-    updateUI();
-    revealText(bubble, reply);
-    speakReply(reply);
-  } catch (error) {
-    const reason =
-      error.name === "AbortError"
-        ? "The brain took too long to answer."
-        : error.message || "Unknown error";
-    bubble.textContent = getFallbackReply(text) + " [Reason: " + reason + "]";
-    showToast("Brain problem: " + reason);
-    console.error("JARVIS brain error:", error);
-    waiting = false;
-    updateUI();
-  } finally {
-    chatWindow.scrollTop = chatWindow.scrollHeight;
-  }
-}
-
-// ---------- Buttons and settings ----------
-chatForm.addEventListener("submit", function (event) {
-  event.preventDefault();
-  const text = messageInput.value.trim();
-  if (!text) return;
-  stopEverything();
-  handleUserText(text);
-});
-
-micBtn.addEventListener("click", function () {
-  if (listening && activeRecognition) {
-    // Tap again while listening = "I am done speaking"
-    try {
-      activeRecognition.stop();
-    } catch (e) {
-      // ignore
-    }
-    return;
-  }
-  startListening();
-});
-
-stopBtn.addEventListener("click", stopEverything);
-
-document.querySelectorAll(".chip").forEach((chip) => {
-  chip.addEventListener("click", () => {
-    stopEverything();
-    handleUserText(chip.dataset.q);
-  });
-});
-
-optSpeak.addEventListener("change", () => {
-  settings.speak = optSpeak.checked;
-  if (!settings.speak) stopSpeaking();
-  saveSettings();
-});
-optConversation.addEventListener("change", () => {
-  settings.conversation = optConversation.checked;
-  saveSettings();
-});
-optLang.addEventListener("change", () => {
-  settings.lang = optLang.value;
-  saveSettings();
-});
-optReplyLang.addEventListener("change", () => {
-  settings.replyLang = optReplyLang.value;
-  saveSettings();
-});
-optSpeed.addEventListener("change", () => {
-  settings.speed = optSpeed.value;
-  saveSettings();
-});
-optPitch.addEventListener("change", () => {
-  settings.pitch = optPitch.value;
-  saveSettings();
-});
-optVoice.addEventListener("change", () => {
-  settings.voice = optVoice.value;
-  saveSettings();
-});
-testVoiceBtn.addEventListener("click", () => {
-  if (!synth) {
-    showToast("This browser cannot speak. Please use Chrome on Android.", 6000);
-    return;
-  }
-  speak("Hello! I am JARVIS. This is how I sound.", null, true);
-});
-
-// ---------- Start up ----------
-loadSettings();
-optSpeak.checked = settings.speak;
-optConversation.checked = settings.conversation;
-optLang.value = settings.lang;
-optReplyLang.value = settings.replyLang;
-optSpeed.value = settings.speed;
-optPitch.value = settings.pitch;
-
-if (synth) {
-  loadVoices();
-  synth.onvoiceschanged = loadVoices;
-} else {
-  optSpeak.disabled = true;
-  testVoiceBtn.disabled = true;
-}
-
-if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("sw.js").catch(() => {});
-}
-
-tickClock();
-setInterval(tickClock, 1000);
-
-addMessage("Systems online. Hello! I am JARVIS. How may I assist you?", "assistant");
-updateUI();
+    history.push({
