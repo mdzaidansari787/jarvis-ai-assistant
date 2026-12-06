@@ -637,4 +637,118 @@ async function handleUserText(text) {
   try {
     const reply = await askBrain(text);
     history.push({ role: "user", content: text });
-    history.push({
+    history.push({ role: "assistant", content: reply });
+    history = history.slice(-10);
+    waiting = false;
+    updateUI();
+    revealText(bubble, reply);
+    speakReply(reply);
+  } catch (error) {
+    const reason =
+      error.name === "AbortError"
+        ? "The brain took too long to answer."
+        : error.message || "Unknown error";
+    bubble.textContent = getFallbackReply(text) + " [Reason: " + reason + "]";
+    showToast("Brain problem: " + reason);
+    console.error("JARVIS brain error:", error);
+    waiting = false;
+    updateUI();
+  } finally {
+    chatWindow.scrollTop = chatWindow.scrollHeight;
+  }
+}
+
+// ---------- Buttons and settings ----------
+chatForm.addEventListener("submit", function (event) {
+  event.preventDefault();
+  const text = messageInput.value.trim();
+  if (!text) return;
+  stopEverything();
+  handleUserText(text);
+});
+
+micBtn.addEventListener("click", function () {
+  if (listening && activeRecognition) {
+    // Tap again while listening = "I am done speaking"
+    try {
+      activeRecognition.stop();
+    } catch (e) {
+      // ignore
+    }
+    return;
+  }
+  startListening();
+});
+
+stopBtn.addEventListener("click", stopEverything);
+
+document.querySelectorAll(".chip").forEach((chip) => {
+  chip.addEventListener("click", () => {
+    stopEverything();
+    handleUserText(chip.dataset.q);
+  });
+});
+
+optSpeak.addEventListener("change", () => {
+  settings.speak = optSpeak.checked;
+  if (!settings.speak) stopSpeaking();
+  saveSettings();
+});
+optConversation.addEventListener("change", () => {
+  settings.conversation = optConversation.checked;
+  saveSettings();
+});
+optLang.addEventListener("change", () => {
+  settings.lang = optLang.value;
+  saveSettings();
+});
+optReplyLang.addEventListener("change", () => {
+  settings.replyLang = optReplyLang.value;
+  saveSettings();
+});
+optSpeed.addEventListener("change", () => {
+  settings.speed = optSpeed.value;
+  saveSettings();
+});
+optPitch.addEventListener("change", () => {
+  settings.pitch = optPitch.value;
+  saveSettings();
+});
+optVoice.addEventListener("change", () => {
+  settings.voice = optVoice.value;
+  saveSettings();
+});
+testVoiceBtn.addEventListener("click", () => {
+  if (!synth) {
+    showToast("This browser cannot speak. Please use Chrome on Android.", 6000);
+    return;
+  }
+  speak("Hello! I am JARVIS. This is how I sound.", null, true);
+});
+
+// ---------- Start up ----------
+loadSettings();
+optSpeak.checked = settings.speak;
+optConversation.checked = settings.conversation;
+optLang.value = settings.lang;
+optReplyLang.value = settings.replyLang;
+optSpeed.value = settings.speed;
+optPitch.value = settings.pitch;
+
+if (synth) {
+  loadVoices();
+  synth.onvoiceschanged = loadVoices;
+} else {
+  optSpeak.disabled = true;
+  testVoiceBtn.disabled = true;
+}
+
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("sw.js").catch(() => {});
+}
+
+tickClock();
+setInterval(tickClock, 1000);
+
+addMessage("Systems online. Hello! I am JARVIS. How may I assist you?", "assistant");
+updateUI();
