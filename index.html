@@ -22,15 +22,9 @@ header i{display:inline-block;width:8px;height:8px;border-radius:50%;background:
 .opt{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px;font-size:14px;color:#dce8f5}.opt.check{justify-content:flex-start}
 select{max-width:55%;background:#050912;color:#fff;border:1px solid #ffffff22;border-radius:8px;padding:7px}
 .small-btn{margin-top:14px;width:100%;padding:10px;border-radius:10px;border:1px solid #6fe8ff66;background:none;color:var(--c)}
-.core-wrap{--s:270px;width:var(--s);height:var(--s);flex:none;margin:4vh auto 2vh;position:relative;transition:.5s}
 .core-wrap svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .spin{transform-origin:150px 150px;animation:spin 24s linear infinite}.spin.rev{animation-duration:9s;animation-direction:reverse}.spin.mid{animation-duration:14s}
 @keyframes spin{to{transform:rotate(360deg)}}
-.glow{position:absolute;inset:18%;border-radius:50%;background:radial-gradient(circle,#6fe8ff66,#1673b833 50%,transparent 70%);animation:breathe 3.2s ease-in-out infinite}
-@keyframes breathe{50%{transform:scale(1.22);opacity:.7}}
-.name{position:absolute;inset:0;display:grid;place-items:center;font-weight:800;font-size:calc(var(--s)*.105);letter-spacing:.16em;padding-left:.16em;color:#fff;text-shadow:0 0 6px #000,0 0 14px var(--c),0 0 30px var(--c)}
-.listening .glow{background:radial-gradient(circle,#ff3b4e99,transparent 70%);animation-duration:.9s}.listening .spin{animation-duration:4s}
-.speaking .glow{background:radial-gradient(circle,#ffc45c99,transparent 70%);animation-duration:.7s}
 body:has(.message.user) .core-wrap{--s:150px;margin:0 auto 6px}
 .chat-window{flex:1;min-height:0;overflow-y:auto;padding:8px 18px}
 body:not(:has(.message.user)) .chat-window{text-align:center}
@@ -40,7 +34,6 @@ body:not(:has(.message.user)) .bubble{background:none;font-size:19px;color:#cfe2
 .avatar{flex:0 0 28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;border:1px solid var(--c);color:var(--c);box-shadow:0 0 10px #6fe8ff66}
 .bubble{max-width:85%;font-size:15px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;padding:3px 0}
 .user .bubble{background:linear-gradient(135deg,#b01e35,#6d1230);padding:10px 15px;border-radius:20px 20px 5px 20px}
-.dock{padding:8px 12px calc(10px + env(safe-area-inset-bottom))}
 .composer{display:flex;align-items:center;gap:6px;background:#141a29e6;border:1px solid #ffffff1c;border-radius:30px;padding:6px 6px 6px 18px}
 .composer:focus-within{border-color:#6fe8ff88;box-shadow:0 0 22px #6fe8ff2e}
 .composer input{flex:1;min-width:0;background:none;border:0;outline:0;color:#fff;font-size:16px}
@@ -54,6 +47,35 @@ body:not(:has(.message.user)) .bubble{background:none;font-size:19px;color:#cfe2
 .toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);opacity:0;pointer-events:none;background:#1a2338;padding:10px 16px;border-radius:12px;font-size:13px;width:max-content;max-width:90%;text-align:center;transition:.2s}.toast.show{opacity:1}
 @media(max-height:560px){.core-wrap,body:has(.message.user) .core-wrap{--s:110px;margin:0 auto}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
+
+.core-wrap{--s:270px;--lc:#4fd8ff;--lg:#1f9bff77;width:var(--s);height:var(--s);flex:none;margin:4vh auto 2vh;position:relative;z-index:1;transition:.5s}
+.core-wrap.thinking,.core-wrap.listening{--lc:#ffcc33;--lg:#ffb30099}
+.glow{position:absolute;inset:6%;border-radius:50%;background:radial-gradient(circle,var(--lg),transparent 68%);animation:breathe 3.2s ease-in-out infinite}
+@keyframes breathe{50%{transform:scale(1.18);opacity:.65}}
+.cells{filter:drop-shadow(0 0 5px var(--lc))}
+.cell{fill:var(--lc);stroke:#fff;stroke-opacity:.55;stroke-width:1.2;stroke-linejoin:round;transition:fill .6s;animation:cellpulse 3s ease-in-out infinite;animation-delay:calc(var(--i)*.3s)}
+@keyframes cellpulse{0%,100%{opacity:.62}50%{opacity:1}}
+.thinking .cell,.listening .cell{animation-duration:1s;animation-delay:calc(var(--i)*.1s)}
+.speaking .cell{animation-duration:.7s}.speaking .glow{animation-duration:.8s}
+.name{position:absolute;inset:0;display:grid;place-items:center;font-weight:800;font-size:calc(var(--s)*.072);letter-spacing:.12em;padding-left:.12em;color:#fff;text-shadow:0 0 6px #000,0 0 12px var(--lc),0 0 26px var(--lc)}
+.ripple,.drop{position:absolute;border-radius:50%;border:2px solid var(--lc);opacity:0;pointer-events:none;display:none}
+.ripple{inset:2%}
+.thinking .ripple,.listening .ripple,.thinking .drop,.listening .drop{display:block;animation:ripple 2.4s ease-out infinite}
+.ripple.r2{animation-delay:.8s!important}.ripple.r3{animation-delay:1.6s!important}
+@keyframes ripple{0%{transform:scale(.85);opacity:.9}100%{transform:scale(1.75);opacity:0}}
+.drop{width:26px;height:26px;top:calc(50% - 13px)}.drop.dl{left:-6%}.drop.dr{right:-6%}
+.thinking .drop.dr{animation-delay:1.1s}
+@keyframes dropring{0%{transform:scale(.3);opacity:.9}100%{transform:scale(5);opacity:0}}
+.thinking .drop,.listening .drop{animation-name:dropring;animation-duration:1.8s}
+.dock{position:relative;overflow:hidden;padding:18px 14px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(100deg,#c8102e55,#0a1d5c88 55%,#1646b866);border-top:1px solid #ff3b4e66;box-shadow:0 -10px 30px #c8102e22}
+.dock>*:not(.web){position:relative;z-index:1}
+.web{position:absolute;bottom:0;width:150px;height:150px;pointer-events:none;z-index:0}
+.web path{fill:none;stroke:#fff;stroke-opacity:.28;stroke-width:1.1}
+.wl{left:0;transform:translateY(24px) scaleY(-1) scaleX(1)}.wr{right:0;transform:translateY(24px) scaleY(-1) scaleX(-1)}
+.composer{border-color:#ff3b4e66;background:#0b0f1ddd}.composer:focus-within{border-color:#ff5a6e;box-shadow:0 0 22px #ff2b4555}
+.mic-btn{background:linear-gradient(135deg,#2f6dff,#1239a8)}.mic-btn.active{background:var(--r)}
+.send-btn{background:linear-gradient(135deg,#ff4258,#b3122c);color:#fff}
+.note{color:#b9c6ea}
 </style>
 </head>
 <body>
@@ -85,15 +107,27 @@ body:not(:has(.message.user)) .bubble{background:none;font-size:19px;color:#cfe2
           <button class="small-btn" id="testVoiceBtn" type="button">TEST VOICE</button>
         </div></details>
     </header>
-    <div class="core-wrap" id="coreWrap"><div class="glow"></div><svg viewBox="0 0 300 300" fill="none" aria-hidden="true">
-<circle class="spin" cx="150" cy="150" r="144" stroke="#6fe8ff" stroke-opacity=".5" stroke-width="6" stroke-dasharray="2 9"/>
-<circle class="spin rev" cx="150" cy="150" r="128" stroke="#ff3b4e" stroke-width="3" stroke-linecap="round" stroke-dasharray="150 118"/>
-<circle class="spin mid" cx="150" cy="150" r="113" stroke="#ffc45c" stroke-width="2" stroke-dasharray="60 30 8 30"/>
-<circle cx="150" cy="150" r="98" stroke="#6fe8ff" stroke-width="2" fill="#06182acc"/>
-<circle class="spin rev" cx="150" cy="150" r="86" stroke="#6fe8ff" stroke-opacity=".8" stroke-width="9" stroke-dasharray="30 15"/>
+    <div class="core-wrap" id="coreWrap"><div class="ripple"></div><div class="ripple r2"></div><div class="ripple r3"></div><div class="drop dl"></div><div class="drop dr"></div><div class="glow"></div><svg viewBox="0 0 300 300" fill="none" aria-hidden="true">
+<circle class="spin" cx="150" cy="150" r="143" stroke="var(--lc)" stroke-opacity=".55" stroke-width="5" stroke-dasharray="2 8"/>
+<circle class="spin rev" cx="150" cy="150" r="136" stroke="var(--lc)" stroke-opacity=".35" stroke-width="1.5" stroke-dasharray="40 14"/>
+<circle cx="150" cy="150" r="126" fill="#1b2433" stroke="#8d9aad" stroke-width="5"/>
+<circle cx="150" cy="150" r="120" fill="#232e40" stroke="#4b586b" stroke-width="2"/>
+<g class="cells"><polygon class="cell" style="--i:0" points="124.1,37.9 175.9,37.9 164.4,68.3 135.6,68.3"/>
+<polygon class="cell" style="--i:1" points="194.9,44.1 236.8,74.6 209.7,92.3 186.4,75.4"/>
+<polygon class="cell" style="--i:2" points="248.6,90.8 264.6,140.0 232.2,138.4 223.3,111.0"/>
+<polygon class="cell" style="--i:3" points="264.6,160.0 248.6,209.2 223.3,189.0 232.2,161.6"/>
+<polygon class="cell" style="--i:4" points="236.8,225.4 194.9,255.9 186.4,224.6 209.7,207.7"/>
+<polygon class="cell" style="--i:5" points="175.9,262.1 124.1,262.1 135.6,231.7 164.4,231.7"/>
+<polygon class="cell" style="--i:6" points="105.1,255.9 63.2,225.4 90.3,207.7 113.6,224.6"/>
+<polygon class="cell" style="--i:7" points="51.4,209.2 35.4,160.0 67.8,161.6 76.7,189.0"/>
+<polygon class="cell" style="--i:8" points="35.4,140.0 51.4,90.8 76.7,111.0 67.8,138.4"/>
+<polygon class="cell" style="--i:9" points="63.2,74.6 105.1,44.1 113.6,75.4 90.3,92.3"/>
+</g>
+<circle cx="150" cy="150" r="77" fill="#040d18" stroke="#a3afbf" stroke-width="3"/>
+<circle class="spin rev" cx="150" cy="150" r="70" stroke="var(--lc)" stroke-opacity=".7" stroke-width="1.5" stroke-dasharray="6 6"/>
 </svg><div class="name">JARVIS</div></div>
     <div class="chat-window" id="chatWindow" aria-live="polite"></div>
-    <div class="dock">
+    <div class="dock"><svg class="web wl" viewBox="-5 -175 180 180" aria-hidden="true"><path d="M0 0L170 -0 M0 0L164 -44 M0 0L147 -85 M0 0L120 -120 M0 0L85 -147 M0 0L44 -164 M0 0L0 -170 M35 -0 Q31 -4 34 -9 M34 -9 Q29 -12 30 -17 M30 -17 Q25 -19 25 -25 M25 -25 Q19 -25 18 -30 M18 -30 Q12 -29 9 -34 M9 -34 Q4 -31 0 -35 M70 -0 Q62 -8 68 -18 M68 -18 Q58 -24 61 -35 M61 -35 Q50 -38 49 -49 M49 -49 Q38 -50 35 -61 M35 -61 Q24 -58 18 -68 M18 -68 Q8 -62 0 -70 M105 -0 Q94 -12 101 -27 M101 -27 Q87 -36 91 -52 M91 -52 Q75 -58 74 -74 M74 -74 Q58 -75 53 -91 M53 -91 Q36 -87 27 -101 M27 -101 Q12 -94 0 -105 M140 -0 Q125 -16 135 -36 M135 -36 Q116 -48 121 -70 M121 -70 Q100 -77 99 -99 M99 -99 Q77 -100 70 -121 M70 -121 Q48 -116 36 -135 M36 -135 Q16 -125 0 -140 "/></svg><svg class="web wr" viewBox="-5 -175 180 180" aria-hidden="true"><path d="M0 0L170 -0 M0 0L164 -44 M0 0L147 -85 M0 0L120 -120 M0 0L85 -147 M0 0L44 -164 M0 0L0 -170 M35 -0 Q31 -4 34 -9 M34 -9 Q29 -12 30 -17 M30 -17 Q25 -19 25 -25 M25 -25 Q19 -25 18 -30 M18 -30 Q12 -29 9 -34 M9 -34 Q4 -31 0 -35 M70 -0 Q62 -8 68 -18 M68 -18 Q58 -24 61 -35 M61 -35 Q50 -38 49 -49 M49 -49 Q38 -50 35 -61 M35 -61 Q24 -58 18 -68 M18 -68 Q8 -62 0 -70 M105 -0 Q94 -12 101 -27 M101 -27 Q87 -36 91 -52 M91 -52 Q75 -58 74 -74 M74 -74 Q58 -75 53 -91 M53 -91 Q36 -87 27 -101 M27 -101 Q12 -94 0 -105 M140 -0 Q125 -16 135 -36 M135 -36 Q116 -48 121 -70 M121 -70 Q100 -77 99 -99 M99 -99 Q77 -100 70 -121 M70 -121 Q48 -116 36 -135 M36 -135 Q16 -125 0 -140 "/></svg>
       <div class="stop-row"><button class="stop-btn" id="stopBtn" type="button" hidden>STOP</button></div>
       <form class="composer" id="chatForm">
         <input id="messageInput" type="text" placeholder="Ask JARVIS..." autocomplete="off">
@@ -110,11 +144,11 @@ body:not(:has(.message.user)) .bubble{background:none;font-size:19px;color:#cfe2
     window.getLocalReply = function (text) {
       const asked = /who (has )?(created|made|built|developed|designed) (you|u|jarvis)\b|who('s| is) your (creator|maker|developer|owner)|(tumhe|tumko|tujhe|aapko|apko) (kisne|kis ne) banaya|(kisne|kis ne) banaya (hai )?(tumhe|tumko|tujhe|aapko|apko)|(तुम्हें|तुमको|आपको) किसने बनाया/i;
       if (asked.test(text)) {
-        return "I was created by One and only Genius Billionaire Playboy Philanthropist Md Zaid Ansari.";
+        return "One and only Genius Billionaire Playboy Philanthropist Md Zaid Ansari";
       }
       return oldReply(text);
     };
-        const askOld = window.askBrain;
+    const askOld = window.askBrain;
     window.askBrain = function (text) {
       const t = text.toLowerCase();
       const pick = t.match(/\b(english|eng|hindi|hinglish)\s*(?:me|mein|mei|m)?\s*(?:hi\s+)?(?:reply|rply|jawab|answer|bolo|bolna|baat karo|baat kro|bat kro)/) ||
@@ -130,6 +164,15 @@ body:not(:has(.message.user)) .bubble{background:none;font-size:19px;color:#cfe2
         if (pick) lang = names[pick[1]] || pick[1];
       }
       return askOld(lang ? "[LANG:" + lang + "] " + text : text);
+    };
+    // Reactor turns yellow with ripples while JARVIS is thinking
+    const askLang = window.askBrain;
+    window.askBrain = function (text) {
+      const core = document.getElementById("coreWrap");
+      core.classList.add("thinking");
+      return Promise.resolve(askLang(text)).finally(function () {
+        core.classList.remove("thinking");
+      });
     };
     function tick() {
       document.getElementById("clock").textContent = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
