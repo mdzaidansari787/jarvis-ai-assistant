@@ -1,45 +1,61 @@
-// ===== JARVIS app.js (Stage 3: voice) =====
+// ===== JARVIS app.js (clean version: voice + reveal + language + male voice) =====
 
 // If your Worker address is different, change ONLY this line:
 const BRAIN_URL = "https://jarvis-ai-brain.zaiduu1911.workers.dev";
 
+const IDENTITY_ANSWER = "One and only Genius Billionaire Playboy Philanthropist Md Zaid Ansari";
+
 // ---------- Page elements ----------
-const chatForm = document.getElementById("chatForm");
-const messageInput = document.getElementById("messageInput");
-const chatWindow = document.getElementById("chatWindow");
-const toast = document.getElementById("toast");
-const micBtn = document.getElementById("micBtn");
-const stopBtn = document.getElementById("stopBtn");
-const voiceStatus = document.getElementById("voiceStatus");
-const wave = document.getElementById("wave");
-const coreWrap = document.getElementById("coreWrap");
-const voiceSettings = document.getElementById("voiceSettings");
-const optSpeak = document.getElementById("optSpeak");
-const optConversation = document.getElementById("optConversation");
-const optLang = document.getElementById("optLang");
-const optSpeed = document.getElementById("optSpeed");
-const optVoice = document.getElementById("optVoice");
-const testVoiceBtn = document.getElementById("testVoiceBtn");
+const $ = (id) => document.getElementById(id);
+const chatForm = $("chatForm");
+const messageInput = $("messageInput");
+const chatWindow = $("chatWindow");
+const toast = $("toast");
+const micBtn = $("micBtn");
+const stopBtn = $("stopBtn");
+const voiceStatus = $("voiceStatus");
+const wave = $("wave");
+const coreWrap = $("coreWrap");
+const voiceSettings = $("voiceSettings");
+const optSpeak = $("optSpeak");
+const optConversation = $("optConversation");
+const optLang = $("optLang");
+const optReplyLang = $("optReplyLang");
+const optSpeed = $("optSpeed");
+const optVoice = $("optVoice");
+const optPitch = $("optPitch");
+const testVoiceBtn = $("testVoiceBtn");
+const clock = $("clock");
 
 // ---------- Settings (saved on this phone only) ----------
 const SETTINGS_KEY = "jarvis-settings-v1";
 const settings = {
   speak: true,
   conversation: false,
-  lang: "en-IN",
+  lang: "en-IN", // microphone language
+  replyLang: "auto", // auto | english | hindi | hinglish
   speed: "1",
+  pitch: "0.85",
   voice: "",
 };
 
 function loadSettings() {
   try {
+    // Older versions saved these two separately
+    const oldPitch = localStorage.getItem("jarvis-pitch");
+    const oldLang = localStorage.getItem("jarvis-lang");
+    if (["0.7", "0.85", "1", "1.2"].includes(oldPitch)) settings.pitch = oldPitch;
+    if (["english", "hindi", "hinglish"].includes(oldLang)) settings.replyLang = oldLang;
+
     const raw = localStorage.getItem(SETTINGS_KEY);
     if (!raw) return;
     const saved = JSON.parse(raw);
     if (typeof saved.speak === "boolean") settings.speak = saved.speak;
     if (typeof saved.conversation === "boolean") settings.conversation = saved.conversation;
     if (saved.lang === "en-IN" || saved.lang === "hi-IN") settings.lang = saved.lang;
+    if (["auto", "english", "hindi", "hinglish"].includes(saved.replyLang)) settings.replyLang = saved.replyLang;
     if (["0.8", "1", "1.2", "1.5"].includes(saved.speed)) settings.speed = saved.speed;
+    if (["0.7", "0.85", "1", "1.2"].includes(saved.pitch)) settings.pitch = saved.pitch;
     if (typeof saved.voice === "string") settings.voice = saved.voice;
   } catch (e) {
     // Storage not available: keep defaults
@@ -87,7 +103,6 @@ function addMessage(text, sender) {
 
   const bubble = document.createElement("div");
   bubble.className = "bubble";
-  bubble.style.whiteSpace = "pre-wrap";
   bubble.textContent = text;
 
   message.appendChild(bubble);
@@ -104,6 +119,7 @@ function updateUI() {
   else if (speaking) text = "SPEAKING...";
 
   voiceStatus.textContent = text;
+  coreWrap.classList.toggle("thinking", waiting);
   coreWrap.classList.toggle("listening", listening);
   coreWrap.classList.toggle("speaking", speaking);
   micBtn.classList.toggle("active", listening);
@@ -111,14 +127,25 @@ function updateUI() {
   wave.classList.toggle("on", listening || speaking);
 }
 
-// ---------- Local answers (your phone's real time and date) ----------
+function tickClock() {
+  clock.textContent = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+}
+
+// ---------- Commands that never need the AI ----------
+const IDENTITY_QUESTION =
+  /who (has )?(created|made|built|developed|designed) (you|u|jarvis)\b|who('s| is) your (creator|maker|developer|owner)|(tumhe|tumko|tujhe|aapko|apko) (kisne|kis ne) banaya|(kisne|kis ne) banaya (hai )?(tumhe|tumko|tujhe|aapko|apko)|(तुम्हें|तुमको|आपको) किसने बनाया/i;
+
+// Exact answers the AI cannot know (your phone's real time and date) and fixed answers
 function getLocalReply(text) {
+  if (IDENTITY_QUESTION.test(text)) return IDENTITY_ANSWER;
+
   const msg = text.toLowerCase();
   const shortMessage = msg.split(/\s+/).length <= 6;
 
-  if (shortMessage && /\btime\b/.test(msg))
-    return "The current time is " + new Date().toLocaleTimeString();
-
+  if (shortMessage && /\btime\b/.test(msg)) {
+    const now = new Date();
+    return "The current time is " + now.toLocaleTimeString() + ", and today's date is " + now.toLocaleDateString() + ".";
+  }
   if (shortMessage && /\bdate\b/.test(msg))
     return "Today's date is " + new Date().toLocaleDateString();
 
@@ -129,16 +156,35 @@ function getLocalReply(text) {
 function getFallbackReply(text) {
   const msg = text.toLowerCase();
 
-  if (/\b(hello|hi)\b/.test(msg))
-    return "Hello! I am JARVIS. How can I assist you?";
-  if (msg.includes("your name"))
-    return "I am JARVIS, your personal AI assistant.";
-  if (msg.includes("who are you"))
-    return "I am JARVIS, designed to assist you.";
-  if (/\bhelp\b/.test(msg))
-    return "Certainly. Tell me what you need help with.";
+  if (/\b(hello|hi)\b/.test(msg)) return "Hello! I am JARVIS. How can I assist you?";
+  if (msg.includes("your name")) return "I am JARVIS, your personal AI assistant.";
+  if (msg.includes("who are you")) return "I am JARVIS, designed to assist you.";
+  if (/\bhelp\b/.test(msg)) return "Certainly. Tell me what you need help with.";
 
   return "I could not reach my AI brain just now.";
+}
+
+// "reply in Hindi", "hinglish me jawab do", "auto language" ...
+const LANG_NAMES = {
+  english: "english",
+  eng: "english",
+  hindi: "hindi",
+  hinglish: "hinglish",
+  "अंग्रेज़ी": "english",
+  "अंग्रेजी": "english",
+  "हिंदी": "hindi",
+  "हिन्दी": "hindi",
+  "हिंग्लिश": "hinglish",
+};
+
+function detectLanguageCommand(text) {
+  const t = text.toLowerCase();
+  if (/auto language|language auto|jis language me/.test(t)) return "auto";
+  const m =
+    t.match(/\b(english|eng|hindi|hinglish)\s*(?:me|mein|mei|m)?\s*(?:hi\s+)?(?:reply|rply|jawab|answer|bolo|bolna|baat karo|baat kro|bat kro)/) ||
+    t.match(/\b(?:reply|answer|talk|speak)(?: to me)?(?: only)? in (english|hindi|hinglish)/) ||
+    text.match(/(अंग्रेज़ी|अंग्रेजी|हिंदी|हिन्दी|हिंग्लिश) में (?:ही )?(?:जवाब|बात करो|बोलो)/);
+  return m ? LANG_NAMES[m[1]] || null : null;
 }
 
 // ---------- AI brain ----------
@@ -150,7 +196,11 @@ async function askBrain(text) {
     const response = await fetch(BRAIN_URL, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ message: text, history: history }),
+      body: JSON.stringify({
+        message: text,
+        history: history,
+        language: settings.replyLang === "auto" ? "" : settings.replyLang,
+      }),
       signal: controller.signal,
     });
 
@@ -173,6 +223,9 @@ async function askBrain(text) {
 // ---------- Voice output (JARVIS speaks) ----------
 let voices = [];
 
+const NOT_MALE = /female|woman|zira|samantha|susan|hazel|heera|kalpana|neerja|swara|lekha|priya|veena|karen|moira|tessa|fiona|victoria/i;
+const MALE = /\bmale\b|daniel|george|arthur|ryan|guy|david|mark|alex|oliver|rishi|prabhat|hemant|ravi|madhur|-x-(rjs|gbd|gbb|iom|iol|tpd|end|ene|hid|hie)/i;
+
 function normLang(v) {
   return v.lang.replace("_", "-").toLowerCase();
 }
@@ -184,7 +237,7 @@ function loadVoices() {
 
   const auto = document.createElement("option");
   auto.value = "";
-  auto.textContent = "Automatic";
+  auto.textContent = "Automatic (male)";
   optVoice.appendChild(auto);
 
   voices.forEach((v) => {
@@ -197,13 +250,24 @@ function loadVoices() {
   optVoice.value = voices.some((v) => v.voiceURI === settings.voice) ? settings.voice : "";
 }
 
+function pickMaleVoice(code) {
+  const same = voices.filter((v) => normLang(v).startsWith(code));
+  const males = same.filter((v) => {
+    const label = v.name + " " + v.voiceURI;
+    return !NOT_MALE.test(label) && MALE.test(label);
+  });
+  const british = males.filter((v) => normLang(v).startsWith("en-gb"));
+  return (code === "en" && british[0]) || males[0] || null;
+}
+
 function pickVoice(lang) {
-  const prefix = lang.slice(0, 2).toLowerCase();
+  const code = lang.slice(0, 2).toLowerCase();
   const chosen = voices.find((v) => v.voiceURI === settings.voice);
-  if (chosen && normLang(chosen).startsWith(prefix)) return chosen;
+  if (chosen && normLang(chosen).startsWith(code)) return chosen;
   return (
+    pickMaleVoice(code) ||
     voices.find((v) => normLang(v) === lang.toLowerCase()) ||
-    voices.find((v) => normLang(v).startsWith(prefix)) ||
+    voices.find((v) => normLang(v).startsWith(code)) ||
     null
   );
 }
@@ -272,6 +336,7 @@ function speak(text, onDone, force) {
     const utterance = new SpeechSynthesisUtterance(chunks[index++]);
     utterance.lang = lang;
     utterance.rate = parseFloat(settings.speed) || 1;
+    utterance.pitch = parseFloat(settings.pitch) || 1;
     const voice = pickVoice(lang);
     if (voice) utterance.voice = voice;
     utterance.onend = next;
@@ -436,6 +501,14 @@ function whenRevealDone(callback) {
   setTimeout(() => whenRevealDone(callback), 100);
 }
 
+// Voice conversation mode: listen again after JARVIS finishes
+function afterReply() {
+  if (!settings.conversation || !SpeechRecognitionAPI) return;
+  setTimeout(() => {
+    if (!listening && !waiting && !speaking) startListening();
+  }, 500);
+}
+
 // Speaks the reply (if speaking is on) while the text is being revealed
 function speakReply(text) {
   const willSpeak = !!synth && settings.speak;
@@ -450,14 +523,6 @@ function speakReply(text) {
 }
 
 // ---------- Handling one message ----------
-function afterReply() {
-  // Voice conversation mode: listen again after JARVIS finishes speaking
-  if (!settings.conversation || !SpeechRecognitionAPI) return;
-  setTimeout(() => {
-    if (!listening && !waiting && !speaking) startListening();
-  }, 500);
-}
-
 async function handleUserText(text) {
   if (!text || waiting) return;
 
@@ -465,7 +530,15 @@ async function handleUserText(text) {
   addMessage(text, "user");
   messageInput.value = "";
 
-  // Exact local answers first (time and date)
+  // Did the user ask to change the reply language?
+  const newLang = detectLanguageCommand(text);
+  if (newLang) {
+    settings.replyLang = newLang;
+    optReplyLang.value = newLang;
+    saveSettings();
+  }
+
+  // Exact local answers first (identity, time, date)
   const local = getLocalReply(text);
   if (local) {
     const localBubble = addMessage("", "assistant");
@@ -526,6 +599,13 @@ micBtn.addEventListener("click", function () {
 
 stopBtn.addEventListener("click", stopEverything);
 
+document.querySelectorAll(".chip").forEach((chip) => {
+  chip.addEventListener("click", () => {
+    stopEverything();
+    handleUserText(chip.dataset.q);
+  });
+});
+
 optSpeak.addEventListener("change", () => {
   settings.speak = optSpeak.checked;
   if (!settings.speak) stopSpeaking();
@@ -539,8 +619,16 @@ optLang.addEventListener("change", () => {
   settings.lang = optLang.value;
   saveSettings();
 });
+optReplyLang.addEventListener("change", () => {
+  settings.replyLang = optReplyLang.value;
+  saveSettings();
+});
 optSpeed.addEventListener("change", () => {
   settings.speed = optSpeed.value;
+  saveSettings();
+});
+optPitch.addEventListener("change", () => {
+  settings.pitch = optPitch.value;
   saveSettings();
 });
 optVoice.addEventListener("change", () => {
@@ -555,24 +643,14 @@ testVoiceBtn.addEventListener("click", () => {
   speak("Hello! I am JARVIS. This is how I sound.", null, true);
 });
 
-document.querySelectorAll(".tool-card").forEach((button) => {
-  button.addEventListener("click", () => {
-    const name = button.dataset.tool;
-    if (name === "Settings") {
-      voiceSettings.open = true;
-      voiceSettings.scrollIntoView({ behavior: "smooth", block: "center" });
-      return;
-    }
-    showToast(name + " is coming soon.");
-  });
-});
-
 // ---------- Start up ----------
 loadSettings();
 optSpeak.checked = settings.speak;
 optConversation.checked = settings.conversation;
 optLang.value = settings.lang;
+optReplyLang.value = settings.replyLang;
 optSpeed.value = settings.speed;
+optPitch.value = settings.pitch;
 
 if (synth) {
   loadVoices();
@@ -585,6 +663,9 @@ if (synth) {
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").catch(() => {});
 }
+
+tickClock();
+setInterval(tickClock, 1000);
 
 addMessage("Systems online. Hello! I am JARVIS. How may I assist you?", "assistant");
 updateUI();
