@@ -1,7 +1,7 @@
 // ===== JARVIS app.js (voice + reveal + language + male voice + phone actions) =====
 
 // If your Worker address is different, change ONLY this line:
-const BRAIN_URL = https://jarvis-ai-brain.xxxx.workers.dev).
+const BRAIN_URL = "https://jarvis-ai-brain. zaiduu1911.workers.dev";
 
 const IDENTITY_ANSWER = "One and only Genius Billionaire Playboy Philanthropist Md Zaid Ansari";
 
