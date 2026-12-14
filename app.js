@@ -1,4 +1,4 @@
-// ===== JARVIS app.js (clean version: voice + reveal + language + male voice) =====
+// ===== JARVIS app.js (clean version: voice + reveal + language + male voice + live status) =====
 
 // If your Worker address is different, change ONLY this line:
 const BRAIN_URL = "https://jarvis-ai-brain.zaiduu1911.workers.dev";
@@ -26,6 +26,8 @@ const optVoice = $("optVoice");
 const optPitch = $("optPitch");
 const testVoiceBtn = $("testVoiceBtn");
 const clock = $("clock");
+const netDot = $("netDot");
+const netText = $("netText");
 
 // ---------- Settings (saved on this phone only) ----------
 const SETTINGS_KEY = "jarvis-settings-v1";
@@ -78,11 +80,14 @@ let speaking = false; // JARVIS is speaking
 let speakToken = 0; // used to cancel old speech
 let activeRecognition = null;
 let recognitionCancelled = false;
+let netState = "checking"; // checking | online | offline
 
 const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
 const synth = window.speechSynthesis;
 
 // ---------- Small helpers ----------
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
 function showToast(text, ms) {
   if (!toast) return;
   toast.textContent = text;
@@ -114,6 +119,8 @@ function addMessage(text, sender) {
 function updateUI() {
   let text = "AI ONLINE · TAP THE MIC TO SPEAK";
   if (!SpeechRecognitionAPI) text = "AI ONLINE · VOICE INPUT NEEDS CHROME ON ANDROID";
+  if (netState === "offline") text = "AI OFFLINE · CHECK YOUR INTERNET";
+  if (netState === "checking") text = "CONNECTING...";
   if (listening) text = "LISTENING...";
   else if (waiting) text = "THINKING...";
   else if (speaking) text = "SPEAKING...";
@@ -125,6 +132,33 @@ function updateUI() {
   micBtn.classList.toggle("active", listening);
   stopBtn.hidden = !(listening || speaking);
   wave.classList.toggle("on", listening || speaking);
+}
+
+// Top-left status: green and blinking ONLY when JARVIS can really be reached
+function setNet(state) {
+  if (netState === state) return;
+  netState = state;
+  netDot.className = state === "online" ? "" : state === "offline" ? "off" : "wait";
+  netText.textContent = state === "online" ? "ONLINE" : state === "offline" ? "OFFLINE" : "CONNECTING";
+  updateUI();
+}
+
+async function checkBrain() {
+  if (!navigator.onLine) {
+    setNet("offline");
+    return;
+  }
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 7000);
+  try {
+    // no-cors: we only need to know whether the Worker answers at all
+    await fetch(BRAIN_URL, { method: "GET", mode: "no-cors", cache: "no-store", signal: controller.signal });
+    setNet("online");
+  } catch (e) {
+    setNet("offline");
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 function tickClock() {
@@ -527,6 +561,7 @@ async function handleUserText(text) {
   if (!text || waiting) return;
 
   finishReveal();
+  document.body.classList.add("chatting");
   addMessage(text, "user");
   messageInput.value = "";
 
@@ -541,6 +576,12 @@ async function handleUserText(text) {
   // Exact local answers first (identity, time, date)
   const local = getLocalReply(text);
   if (local) {
+    // Short "thinking" moment: reactor turns yellow with ripples
+    waiting = true;
+    updateUI();
+    await sleep(900);
+    waiting = false;
+    updateUI();
     const localBubble = addMessage("", "assistant");
     revealText(localBubble, local);
     speakReply(local);
@@ -552,7 +593,9 @@ async function handleUserText(text) {
   const bubble = addMessage("Thinking...", "assistant");
 
   try {
-    const reply = await askBrain(text);
+    // At least 0.9 s of "thinking" so the yellow reactor and ripples are always seen
+    const [reply] = await Promise.all([askBrain(text), sleep(900)]);
+    setNet("online");
     history.push({ role: "user", content: text });
     history.push({ role: "assistant", content: reply });
     history = history.slice(-10);
@@ -568,6 +611,7 @@ async function handleUserText(text) {
     bubble.textContent = getFallbackReply(text) + " [Reason: " + reason + "]";
     showToast("Brain problem: " + reason);
     console.error("JARVIS brain error:", error);
+    if (error.name === "AbortError" || error.name === "TypeError") setNet("offline");
     waiting = false;
     updateUI();
   } finally {
@@ -667,5 +711,9 @@ if ("serviceWorker" in navigator) {
 tickClock();
 setInterval(tickClock, 1000);
 
-addMessage("Systems online. Hello! I am JARVIS. How may I assist you?", "assistant");
+window.addEventListener("online", checkBrain);
+window.addEventListener("offline", () => setNet("offline"));
+checkBrain();
+setInterval(checkBrain, 30000);
+
 updateUI();
