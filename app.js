@@ -1,4 +1,4 @@
-// ===== JARVIS app.js (clean version: voice + reveal + language + male voice + live status) =====
+// ===== JARVIS app.js (clean version: voice + reveal + language + male voice + live status + memory) =====
 
 // If your Worker address is different, change ONLY this line:
 const BRAIN_URL = "https://jarvis-ai-brain.zaiduu1911.workers.dev";
@@ -222,6 +222,23 @@ function detectLanguageCommand(text) {
 }
 
 // ---------- AI brain ----------
+// Each browser gets its own private ID (saved on this phone only).
+// The Worker uses it so every phone's memory stays separate.
+function getUserId() {
+  try {
+    let id = localStorage.getItem("jarvis-user-id");
+    if (!id) {
+      id = crypto.randomUUID
+        ? crypto.randomUUID()
+        : Date.now() + "-" + Math.random().toString(36).slice(2);
+      localStorage.setItem("jarvis-user-id", id);
+    }
+    return id;
+  } catch (e) {
+    return "";
+  }
+}
+
 async function askBrain(text) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 25000);
@@ -234,6 +251,7 @@ async function askBrain(text) {
         message: text,
         history: history,
         language: settings.replyLang === "auto" ? "" : settings.replyLang,
+        user: getUserId(),
       }),
       signal: controller.signal,
     });
