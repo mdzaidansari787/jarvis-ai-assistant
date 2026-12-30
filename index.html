@@ -1,160 +1,65 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#c9bdd5">
-<meta name="description" content="J.A.R.V.I.S. — Personal AI Workspace">
-<title>J.A.R.V.I.S. — Personal AI</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Orbitron:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./style.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#070b12">
+  <meta name="description" content="JARVIS personal AI assistant prototype">
+  <title>J.A.R.V.I.S.</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div class="app-shell">
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark"><span></span></div>
+        <div><div class="brand-name">J.A.R.V.I.S.</div><div class="brand-sub">PERSONAL INTELLIGENCE SYSTEM</div></div>
+      </div>
+      <div class="status"><i></i><span>SYSTEM READY</span></div>
+    </header>
 
-<header class="topbar">
-  <button class="icon-btn" id="menuBtn" aria-label="Open menu">☰</button>
-  <div class="brand">
-    <div class="reactor-logo small-reactor" aria-label="Arc reactor">
-      <div class="reactor-light"></div>
-    </div>
-    <span>J.A.R.V.I.S.<small>PERSONAL AI WORKSPACE</small></span>
+    <main>
+      <section class="hero">
+        <div class="eyebrow">PERSONAL AI INTERFACE <span>•</span> PROTOTYPE 01</div>
+        <div class="core-wrap">
+          <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div>
+          <div class="core"><div class="core-inner"><span>J</span></div></div>
+        </div>
+        <h1>Good day.</h1>
+        <p class="hero-copy">All systems are standing by.</p>
+        <div class="quick-stats">
+          <div><span class="stat-dot"></span><small>CORE</small><b>READY</b></div>
+          <div><span class="stat-dot blue"></span><small>NETWORK</small><b>STANDBY</b></div>
+          <div><span class="stat-dot gold"></span><small>MEMORY</small><b>LOCAL</b></div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-heading"><div><span class="section-kicker">COMMUNICATION</span><h2>Talk to JARVIS</h2></div><span class="version">V 0.1</span></div>
+        <div class="chat-window" id="chatWindow" aria-live="polite">
+          <div class="message assistant"><div class="avatar">J</div><div class="bubble"><span class="speaker">JARVIS</span>Interface initialized. My AI connection will be added in the next development stage.</div></div>
+        </div>
+        <form id="chatForm" class="composer">
+          <input id="messageInput" type="text" autocomplete="off" placeholder="Type a message..." aria-label="Message">
+          <button class="send-btn" type="submit" aria-label="Send message">➤</button>
+        </form>
+        <div class="composer-note">TEXT MODE · AI CONNECTION NOT YET ENABLED</div>
+      </section>
+
+      <section class="tools">
+        <div class="panel-heading"><div><span class="section-kicker">COMMAND CENTRE</span><h2>Quick access</h2></div></div>
+        <div class="tool-grid">
+          <button class="tool-card" data-tool="Memory"><span class="tool-icon">◇</span><b>Memory</b><small>Coming soon</small></button>
+          <button class="tool-card" data-tool="Web search"><span class="tool-icon">⌕</span><b>Web search</b><small>Coming soon</small></button>
+          <button class="tool-card" data-tool="Reminders"><span class="tool-icon">◷</span><b>Reminders</b><small>Coming soon</small></button>
+          <button class="tool-card" data-tool="Settings"><span class="tool-icon">⚙</span><b>Settings</b><small>Coming soon</small></button>
+        </div>
+      </section>
+      <div id="toast" class="toast" role="status"></div>
+    </main>
+    <footer><span>J.A.R.V.I.S. · PROTOTYPE 01</span><span>BUILT FOR ANDROID</span></footer>
   </div>
-  <div class="top-actions">
-    <button class="icon-btn" id="searchToggle" title="Search chats">⌕</button>
-    <button class="icon-btn" id="themeToggle" title="Toggle theme">◐</button>
-    <button class="icon-btn" id="newChatBtn" title="New chat">＋</button>
-  </div>
-</header>
-
-<aside class="sidebar" id="sidebar">
-  <div class="side-head">
-    <b>J.A.R.V.I.S. WORKSPACE</b>
-    <button class="icon-btn" id="closeMenuBtn">×</button>
-  </div>
-
-  <button class="side-action" id="sidebarNewChat">＋ New chat</button>
-  <button class="side-action" id="savePromptBtn">＋ Save current prompt</button>
-  <button class="side-action" data-view="settings">⚙ Workspace settings</button>
-  <button class="side-action" id="exportBtn">↓ Export all chats</button>
-
-  <div class="side-label">SEARCH CONVERSATIONS</div>
-  <input id="chatSearch" class="side-input" placeholder="Search chats...">
-
-  <div class="side-label">FOLDERS</div>
-  <button class="history-item" id="allChatsBtn">All conversations</button>
-  <button class="side-action" id="newFolderBtn">＋ New folder</button>
-  <div id="folderList"></div>
-
-  <div class="side-label">SAVED PROMPTS</div>
-  <div id="savedPrompts"></div>
-
-  <div class="side-label">RECENT CHATS</div>
-  <div id="historyList"></div>
-
-  <button class="side-action danger" id="clearChatsBtn">⌫ Clear conversations</button>
-</aside>
-
-<main class="main-content">
-  <section class="hero" id="hero">
-    <div class="system-status"><i id="statusDot"></i><span id="statusText">CONNECTING</span></div>
-
-    <div class="reactor-wrap">
-      <div class="reactor-orbit orbit-a"></div>
-      <div class="reactor-orbit orbit-b"></div>
-      <div class="reactor-logo main-reactor" id="core" aria-label="JARVIS Arc Reactor">
-        <div class="reactor-back"></div>
-        <div class="reactor-ring ring-outer"></div>
-        <div class="reactor-ring ring-middle"></div>
-        <div class="reactor-ring ring-light"></div>
-        <div class="reactor-centre"><span></span></div>
-      </div>
-    </div>
-
-    <div class="hero-brand">J.A.R.V.I.S.</div>
-    <div class="hero-caption">AT YOUR SERVICE</div>
-    <h1 id="greeting">How can I help?</h1>
-    <p class="hero-sub">Your personal AI workspace.</p>
-
-    <div class="quick-grid">
-      <button data-prompt="Explain anything I ask in simple language."><b>✦</b> Explain anything</button>
-      <button data-mode="research"><b>⌕</b> Research a topic</button>
-      <button data-mode="coding"><b>⌘</b> Write or debug code</button>
-      <button data-mode="study"><b>▤</b> Solve a problem</button>
-    </div>
-  </section>
-
-  <section class="chat-panel" id="chatPanel">
-    <div class="panel-head">
-      <div>
-        <span class="eyebrow">CONVERSATION</span>
-        <h2 id="chatTitle">New conversation</h2>
-      </div>
-      <button class="small-btn" id="historyToggle">HISTORY</button>
-    </div>
-
-    <div class="messages" id="messages">
-      <div class="welcome" id="welcome">
-        <div class="welcome-symbol">✦</div>
-        <h3>Good to have you here.</h3>
-        <p>Ask a question, plan your day, or explore an idea.</p>
-      </div>
-    </div>
-
-    <div class="thinking" id="thinking" hidden>
-      <div class="thinking-dot"></div>
-      <span>J.A.R.V.I.S. is thinking...</span>
-    </div>
-
-    <div class="composer-wrap">
-      <div id="attachmentName" class="attachment-name" hidden></div>
-
-      <label class="mode-label" for="modeSelect">MORE MODES</label>
-      <select id="modeSelect" class="mode-select">
-        <option value="general">General AI</option>
-        <option value="research">Deep research</option>
-        <option value="coding">Coding assistant</option>
-        <option value="study">Study & mathematics</option>
-        <option value="writing">Writing assistant</option>
-        <option value="summary">Summarization</option>
-        <option value="translation">Translation</option>
-      </select>
-
-      <div class="composer">
-        <button class="tool-btn" id="attachBtn" title="Attach a text file">＋</button>
-        <input type="file" id="fileInput" accept=".txt,.md,.csv,.json,.html,.css,.js,.py" hidden>
-        <textarea id="messageInput" rows="1" placeholder="Message J.A.R.V.I.S..."></textarea>
-        <button class="tool-btn mic-btn" id="micBtn" title="Voice input">🎙</button>
-        <button class="send-btn" id="sendBtn" title="Send">↑</button>
-      </div>
-
-      <div class="composer-foot">
-        <span>ENTER TO SEND · SHIFT + ENTER FOR NEW LINE</span>
-        <button id="stopSpeakBtn" class="text-btn" hidden>STOP SPEAKING</button>
-      </div>
-    </div>
-  </section>
-
-  <section class="tool-grid" id="toolGrid">
-    <button class="tool-card" data-view="tasks"><span>✓</span><b>Tasks & planner</b><small>Organise your day</small></button>
-    <button class="tool-card" data-view="memory"><span>⌘</span><b>Memory vault</b><small>Saved context</small></button>
-    <button class="tool-card" data-view="reminders"><span>◷</span><b>Reminders</b><small>Stay on schedule</small></button>
-    <button class="tool-card" data-view="settings"><span>⚙</span><b>Preferences</b><small>Make it yours</small></button>
-  </section>
-
-  <section class="workspace-view" id="workspaceView" hidden>
-    <div class="panel-head">
-      <div><span class="eyebrow" id="viewEyebrow">WORKSPACE</span><h2 id="viewTitle">Workspace</h2></div>
-      <button class="small-btn" id="backToChat">BACK TO CHAT</button>
-    </div>
-    <div id="viewContent"></div>
-  </section>
-
-  <footer>J.A.R.V.I.S. <span>·</span> PERSONAL AI WORKSPACE</footer>
-</main>
-</div>
-<div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script src="./app.js" defer></script>
+  <script src="app.js"></script>
 </body>
 </html>
