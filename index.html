@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -412,10 +413,8 @@ header{
 <script>
 "use strict";
 
-/* 1. CONFIGURATION
-   Replace this with your actual Cloudflare Worker URL.
-*/
-const API_URL = "https://YOUR-WORKER-NAME.YOUR-SUBDOMAIN.workers.dev";
+/* 1. CONFIGURATION */
+const API_URL = "https://jarvis-ai-brain.zaiduu1911.workers.dev";
 
 /* 2. APP STATE */
 const STORAGE = {
@@ -489,7 +488,7 @@ async function api(action, data = {}) {
     headers: {"Content-Type": "application/json"},
     body: JSON.stringify({
       action,
-      token: action === "session" ? sessionToken : sessionToken,
+      token: sessionToken,
       ...data
     })
   });
@@ -921,10 +920,7 @@ function showCommands() {
   });
 }
 
-/* 10. LOCAL REMINDERS
-   These timers work while this page remains active.
-   They are not guaranteed background alarms.
-*/
+/* 10. LOCAL REMINDERS */
 function setReminder(text, amount, unit) {
   const multiplier = unit === "s" ? 1000 : unit === "m" ? 60000 : 3600000;
   const ms = amount * multiplier;
