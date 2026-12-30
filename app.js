@@ -1,30 +1,418 @@
 'use strict';
-const API_URL='https://jarvis-ai-brain.zaiduu1911.workers.dev';
-const $=id=>document.getElementById(id);
-const store={token:localStorage.getItem('jarvis_session_token_v2')||'',chats:JSON.parse(localStorage.getItem('jarvis_chats_v2')||'[]'),active:localStorage.getItem('jarvis_active_chat_v2')||'',profile:{displayName:'Md Zaid Ansari',language:'en',personality:'jarvis',responseStyle:'balanced',theme:'blue',voice:'',voiceRate:1,voicePitch:1,autoSpeak:false,studyMode:false},tasks:[],memories:[],reminders:[],attachment:null,listening:false,speaking:false};
-function persist(){localStorage.setItem('jarvis_chats_v2',JSON.stringify(store.chats.slice(-40)));localStorage.setItem('jarvis_active_chat_v2',store.active)}
-function toast(s){$('toast').textContent=s;$('toast').classList.add('show');setTimeout(()=>$('toast').classList.remove('show'),2500)}
-async function api(action,data={}){const r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,token:store.token,...data})});let d;try{d=await r.json()}catch{throw Error('Server returned an unreadable response.')}if(!r.ok||d.error)throw Error(d.error||`Request failed (${r.status})`);return d}
-function newChat(){const c={id:crypto.randomUUID(),title:'New conversation',messages:[],starred:false,updated:Date.now()};store.chats.unshift(c);store.active=c.id;persist();renderHistory();renderChat();$('messageInput').focus()}
-function activeChat(){let c=store.chats.find(x=>x.id===store.active);if(!c){newChat();c=store.chats.find(x=>x.id===store.active)}return c}
-function safeText(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function renderHistory(){const box=$('historyList');box.innerHTML='';store.chats.slice(0,30).forEach(c=>{const b=document.createElement('button');b.className='history-item';b.textContent=(c.starred?'★ ':'')+c.title;b.onclick=()=>{store.active=c.id;persist();renderChat();closeSidebar()};box.append(b)})}
-function renderChat(){const c=activeChat();$('messages').innerHTML='';$('chatTitle').textContent=c.title||'Conversation';$('welcome').hidden=!!c.messages.length;if(!c.messages.length){$('messages').append($('welcome'));return}c.messages.forEach(m=>addMessageNode(m,false));$('messages').scrollTop=$('messages').scrollHeight}
-function addMessageNode(m,scroll=true){const row=document.createElement('div');row.className='message '+m.role;const label=document.createElement('div');label.className='message-label';label.textContent=m.role==='user'?'YOU':'J.A.R.V.I.S.';const body=document.createElement('div');body.textContent=m.content;row.append(label,body);if(m.role==='assistant'){const actions=document.createElement('div');actions.className='message-actions';const copy=document.createElement('button');copy.textContent='COPY';copy.onclick=()=>navigator.clipboard?.writeText(m.content).then(()=>toast('Copied'));const speak=document.createElement('button');speak.textContent='READ ALOUD';speak.onclick=()=>speakText(m.content);actions.append(copy,speak);row.append(actions)}$('messages').append(row);if(scroll)$('messages').scrollTop=$('messages').scrollHeight;return body}
-async function send(){const input=$('messageInput');const text=input.value.trim();if(!text&&!store.attachment)return;if(window.__sending)return;window.__sending=true;$('sendBtn').disabled=true;const c=activeChat();let message=text;if(store.attachment)message+=(message?'\n\n':'')+'Attached file: '+store.attachment.name+'\n'+store.attachment.content;input.value='';input.style.height='auto';$('welcome').hidden=true;c.messages.push({role:'user',content:message});if(c.messages.length===1)c.title=text.slice(0,42)||'File analysis';c.updated=Date.now();addMessageNode(c.messages.at(-1));store.attachment=null;$('attachmentName').hidden=true;persist();renderHistory();$('thinking').hidden=false;$('core').classList.add('speaking');try{const result=await api('chat',{message,history:c.messages.slice(-15,-1),studyMode:store.profile.studyMode});$('thinking').hidden=true;const reply=result.reply||'I could not generate a response.';const node=addMessageNode({role:'assistant',content:''});let shown='';for(let i=0;i<reply.length;i+=3){shown+=reply.slice(i,i+3);node.textContent=shown;$('messages').scrollTop=$('messages').scrollHeight;await new Promise(r=>setTimeout(r,8))}c.messages.push({role:'assistant',content:reply});if(store.profile.autoSpeak)speakText(reply);persist()}catch(e){$('thinking').hidden=true;const msg='I ran into a problem: '+e.message;addMessageNode({role:'assistant',content:msg});c.messages.push({role:'assistant',content:msg});persist()}finally{window.__sending=false;$('sendBtn').disabled=false;$('core').classList.remove('speaking');input.focus()}}
-function openView(view){$('hero').hidden=true;$('chatPanel').hidden=true;$('toolGrid').hidden=true;$('workspaceView').hidden=false;const titles={tasks:'Tasks & daily planner',memory:'Memory vault',reminders:'Reminders',settings:'Preferences'};$('viewTitle').textContent=titles[view]||view;$('viewEyebrow').textContent='J.A.R.V.I.S. / '+view.toUpperCase();if(view==='tasks')renderTasks();if(view==='memory')renderMemories();if(view==='reminders')renderReminders();if(view==='settings')renderSettings();document.querySelectorAll('.side-link').forEach(b=>b.classList.toggle('active',b.dataset.view===view));closeSidebar()}
-function backChat(){$('hero').hidden=false;$('chatPanel').hidden=false;$('toolGrid').hidden=false;$('workspaceView').hidden=true;document.querySelector('[data-view="chat"]')?.classList.add('active')}
-function renderTasks(){const v=$('viewContent');v.innerHTML='<p class="muted">Keep your priorities in one place.</p><form class="form-row" id="taskForm"><input class="field" id="taskTitle" maxlength="180" placeholder="Add a task…" required><button class="primary-btn">ADD TASK</button></form><div class="data-list" id="taskList"></div>';v.querySelector('#taskForm').onsubmit=async e=>{e.preventDefault();try{const d=await api('task_add',{title:$('taskTitle').value});store.tasks=d.tasks||[];renderTasks()}catch(x){toast(x.message)}};const list=v.querySelector('#taskList');store.tasks.forEach(t=>{const row=document.createElement('div');row.className='data-item'+(t.completed?' done':'');const cb=document.createElement('input');cb.type='checkbox';cb.checked=!!t.completed;cb.onchange=async()=>{await api('task_toggle',{taskId:t.id,completed:cb.checked});await loadTasks();renderTasks()};const txt=document.createElement('span');txt.className='item-text';txt.textContent=t.title;const del=document.createElement('button');del.textContent='DELETE';del.onclick=async()=>{await api('task_delete',{taskId:t.id});await loadTasks();renderTasks()};row.append(cb,txt,del);list.append(row)})}
-async function loadTasks(){const d=await api('task_list');store.tasks=d.tasks||[]}
-function renderMemories(){const v=$('viewContent');v.innerHTML='<p class="muted">Save information you want J.A.R.V.I.S. to use in future conversations.</p><form class="form-row" id="memoryForm"><input class="field" id="memoryText" maxlength="300" placeholder="Remember that…" required><button class="primary-btn">SAVE</button></form><div class="data-list" id="memoryList"></div>';v.querySelector('#memoryForm').onsubmit=async e=>{e.preventDefault();try{await api('memory_save',{content:$('memoryText').value});await loadMemories();renderMemories();toast('Memory saved')}catch(x){toast(x.message)}};store.memories.forEach(m=>{const row=document.createElement('div');row.className='data-item';const txt=document.createElement('span');txt.className='item-text';txt.textContent=m.content;const del=document.createElement('button');del.textContent='DELETE';del.onclick=async()=>{await api('memory_delete',{memoryId:m.id});await loadMemories();renderMemories()};row.append(txt,del);v.querySelector('#memoryList').append(row)})}
-async function loadMemories(){const d=await api('memory_list');store.memories=d.memories||[]}
-function renderReminders(){const v=$('viewContent');v.innerHTML='<p class="muted">Set a reminder. Keep this page open and allow browser notifications for alerts.</p><form class="form-row" id="reminderForm"><input class="field" id="reminderText" placeholder="What should I remind you about?" required><input class="field-input" id="reminderAt" type="datetime-local" required><button class="primary-btn">SET</button></form><div class="data-list" id="reminderList"></div>';const list=v.querySelector('#reminderList');store.reminders.forEach((r,i)=>{const row=document.createElement('div');row.className='data-item';row.innerHTML=`<span class="item-text">${safeText(r.text)} · ${new Date(r.at).toLocaleString()}</span><button data-i="${i}">REMOVE</button>`;row.querySelector('button').onclick=()=>{store.reminders.splice(i,1);saveReminders();renderReminders()};list.append(row)});v.querySelector('#reminderForm').onsubmit=e=>{e.preventDefault();const at=new Date($('reminderAt').value).getTime();if(at<=Date.now())return toast('Choose a future time');store.reminders.push({text:$('reminderText').value,at});saveReminders();scheduleReminders();renderReminders();toast('Reminder added') }}
-function saveReminders(){localStorage.setItem('jarvis_reminders_v1',JSON.stringify(store.reminders))}function scheduleReminders(){store.reminders.forEach(r=>{if(r.at>Date.now()&&r.at-Date.now()<2147480000&&!r._scheduled){r._scheduled=true;setTimeout(()=>{if('Notification'in window&&Notification.permission==='granted')new Notification('J.A.R.V.I.S. reminder',{body:r.text});else toast('Reminder: '+r.text);store.reminders=store.reminders.filter(x=>x!==r);saveReminders()},r.at-Date.now())}})}
-function renderSettings(){const p=store.profile;const v=$('viewContent');v.innerHTML=`<div class="settings-grid"><label>DISPLAY NAME<input id="pName" value="${safeText(p.displayName)}"></label><label>LANGUAGE<select id="pLanguage"><option value="en">English</option><option value="hi">Hindi</option><option value="hinglish">Hinglish</option></select></label><label>PERSONALITY<select id="pPersonality"><option>jarvis</option><option>professional</option><option>friendly</option><option>teacher</option><option>concise</option><option>creative</option></select></label><label>RESPONSE STYLE<select id="pStyle"><option>balanced</option><option>brief</option><option>detailed</option><option>stepwise</option></select></label><label>VOICE<select id="pVoice"><option value="">System default</option></select></label><label>VOICE RATE<input id="pRate" type="number" min="0.7" max="1.4" step="0.1" value="${p.voiceRate}"></label><label class="check-label"><input id="pAuto" type="checkbox" ${p.autoSpeak?'checked':''}> AUTO SPEAK REPLIES</label><label class="check-label"><input id="pStudy" type="checkbox" ${p.studyMode?'checked':''}> STUDY MODE</label></div><p><button class="primary-btn" id="saveProfile">SAVE PREFERENCES</button> <button class="small-btn" id="testVoice">TEST VOICE</button></p>`;v.querySelector('#pLanguage').value=p.language;v.querySelector('#pPersonality').value=p.personality;v.querySelector('#pStyle').value=p.responseStyle;const voices=speechSynthesis.getVoices();voices.forEach(x=>{const o=document.createElement('option');o.value=x.name;o.textContent=x.name;v.querySelector('#pVoice').append(o)});v.querySelector('#pVoice').value=p.voice;v.querySelector('#saveProfile').onclick=async()=>{Object.assign(p,{displayName:$('pName').value,language:$('pLanguage').value,personality:$('pPersonality').value,responseStyle:$('pStyle').value,voice:$('pVoice').value,voiceRate:Number($('pRate').value),autoSpeak:$('pAuto').checked,studyMode:$('pStudy').checked});try{const d=await api('profile_save',{profile:p});store.profile=d.profile;toast('Preferences saved')}catch(e){toast(e.message)}};v.querySelector('#testVoice').onclick=()=>speakText('J.A.R.V.I.S. voice system is ready.')}
-function speakText(text){if(!('speechSynthesis'in window))return toast('Speech output is not supported');speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.rate=store.profile.voiceRate||1;u.pitch=store.profile.voicePitch||1;const voice=speechSynthesis.getVoices().find(v=>v.name===store.profile.voice);if(voice)u.voice=voice;u.onstart=()=>{$('stopSpeakBtn').hidden=false;$('core').classList.add('speaking')};u.onend=u.onerror=()=>{$('stopSpeakBtn').hidden=true;$('core').classList.remove('speaking')};speechSynthesis.speak(u)}
-function setupMic(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){$('micBtn').disabled=true;$('micBtn').title='Speech recognition unavailable';return}const rec=new SR();rec.lang=store.profile.language==='hi'?'hi-IN':store.profile.language==='hinglish'?'en-IN':'en-US';rec.interimResults=true;rec.onstart=()=>{store.listening=true;$('micBtn').classList.add('active');$('core').classList.add('listening')};rec.onresult=e=>{let s='';for(let i=e.resultIndex;i<e.results.length;i++)s+=e.results[i][0].transcript;$('messageInput').value=s};rec.onend=()=>{store.listening=false;$('micBtn').classList.remove('active');$('core').classList.remove('listening')};$('micBtn').onclick=()=>store.listening?rec.stop():rec.start()}
-function setupFiles(){$('attachBtn').onclick=()=>$('fileInput').click();$('fileInput').onchange=async e=>{const f=e.target.files[0];if(!f)return;if(f.size>500000) return toast('Please choose a file under 500 KB');try{const content=await f.text();store.attachment={name:f.name,content:content.slice(0,12000)};$('attachmentName').textContent='ATTACHED: '+f.name;$('attachmentName').hidden=false}catch{toast('Could not read this file')}e.target.value=''}}
-function closeSidebar(){$('sidebar').classList.remove('open')}
-async function init(){try{const s=await api('session');store.token=s.token;localStorage.setItem('jarvis_session_token_v2',store.token);const p=await api('profile_get');store.profile=p.profile;await Promise.all([loadTasks(),loadMemories()]);$('statusText').textContent='SYSTEM ONLINE';$('statusDot').style.background='var(--green)'}catch(e){$('statusText').textContent='CONNECTION ISSUE';$('statusDot').style.background='var(--danger)';toast(e.message)}if(!store.chats.length)newChat();else if(!store.chats.some(c=>c.id===store.active))store.active=store.chats[0].id;renderHistory();renderChat();store.reminders=JSON.parse(localStorage.getItem('jarvis_reminders_v1')||'[]');scheduleReminders();setupMic();setupFiles();setInterval(()=>$('localClock').textContent=new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}),1000);$('localClock').textContent=new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});if('Notification'in window&&Notification.permission==='default')Notification.requestPermission().catch(()=>{})}
-$('sendBtn').onclick=send;$('messageInput').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}});$('messageInput').addEventListener('input',e=>{e.target.style.height='auto';e.target.style.height=Math.min(e.target.scrollHeight,120)+'px'});$('newChatBtn').onclick=newChat;$('menuBtn').onclick=()=>$('sidebar').classList.add('open');$('closeMenuBtn').onclick=closeSidebar;$('historyToggle').onclick=()=>$('sidebar').classList.toggle('open');$('backToChat').onclick=backChat;$('stopSpeakBtn').onclick=()=>{speechSynthesis.cancel();$('stopSpeakBtn').hidden=true};$('clearChatsBtn').onclick=()=>{if(confirm('Clear all local conversations?')){store.chats=[];store.active='';persist();newChat();closeSidebar()}};document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{const view=b.dataset.view;if(view==='chat')backChat();else openView(view)});document.querySelectorAll('[data-prompt]').forEach(b=>b.onclick=()=>{$('messageInput').value=b.dataset.prompt;send()});
-init();
+
+/*
+ * J.A.R.V.I.S. frontend
+ * Uses the existing Cloudflare Worker API and action names.
+ */
+
+const API_URL = 'https://jarvis-ai-brain.zaiduu1911.workers.dev';
+const $ = id => document.getElementById(id);
+
+const DEFAULT_PROFILE = {
+  displayName: 'Md Zaid Ansari',
+  language: 'en',
+  personality: 'jarvis',
+  responseStyle: 'balanced',
+  theme: 'blue',
+  voice: '',
+  voiceRate: 1,
+  voicePitch: 1,
+  autoSpeak: false,
+  studyMode: false
+};
+
+function readJSON(key, fallback) {
+  try {
+    const value = JSON.parse(localStorage.getItem(key));
+    return value ?? fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+const store = {
+  token: localStorage.getItem('jarvis_session_token_v2') || '',
+  chats: readJSON('jarvis_chats_v2', []),
+  active: localStorage.getItem('jarvis_active_chat_v2') || '',
+  profile: { ...DEFAULT_PROFILE },
+  tasks: [],
+  memories: [],
+  reminders: readJSON('jarvis_reminders_v1', []),
+  attachment: null,
+  listening: false,
+  sending: false,
+  recognition: null,
+  reminderTimers: new Map()
+};
+
+function persist() {
+  store.chats = store.chats.slice(0, 40);
+  localStorage.setItem('jarvis_chats_v2', JSON.stringify(store.chats));
+  localStorage.setItem('jarvis_active_chat_v2', store.active);
+}
+
+function toast(message) {
+  const el = $('toast');
+  if (!el) return;
+
+  el.textContent = message;
+  el.classList.add('show');
+
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => el.classList.remove('show'), 2800);
+}
+
+async function api(action, data = {}) {
+  const response = await fetch(API_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      action,
+      token: store.token,
+      ...data
+    })
+  });
+
+  let result;
+
+  try {
+    result = await response.json();
+  } catch {
+    throw new Error('The server returned an unreadable response.');
+  }
+
+  if (!response.ok || result.error) {
+    throw new Error(
+      result.error || `Request failed (${response.status}).`
+    );
+  }
+
+  return result;
+}
+
+function makeId() {
+  return crypto.randomUUID
+    ? crypto.randomUUID()
+    : `chat-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+}
+
+function newChat() {
+  const chat = {
+    id: makeId(),
+    title: 'New conversation',
+    messages: [],
+    starred: false,
+    updated: Date.now()
+  };
+
+  store.chats.unshift(chat);
+  store.active = chat.id;
+
+  persist();
+  renderHistory();
+  renderChat();
+
+  $('messageInput')?.focus();
+}
+
+function activeChat() {
+  let chat = store.chats.find(item => item.id === store.active);
+
+  if (!chat) {
+    chat = {
+      id: makeId(),
+      title: 'New conversation',
+      messages: [],
+      starred: false,
+      updated: Date.now()
+    };
+
+    store.chats.unshift(chat);
+    store.active = chat.id;
+    persist();
+  }
+
+  return chat;
+}
+
+function renderHistory() {
+  const box = $('historyList');
+  box.replaceChildren();
+
+  store.chats.slice(0, 30).forEach(chat => {
+    const button = document.createElement('button');
+
+    button.className = 'history-item';
+    button.textContent =
+      `${chat.starred ? '★ ' : ''}${chat.title || 'Conversation'}`;
+
+    button.onclick = () => {
+      store.active = chat.id;
+      persist();
+      renderChat();
+      closeSidebar();
+    };
+
+    box.append(button);
+  });
+}
+
+/* Preserve the welcome node when switching conversations. */
+function renderChat() {
+  const chat = activeChat();
+  const messages = $('messages');
+  const welcome = $('welcome');
+
+  messages.replaceChildren();
+
+  $('chatTitle').textContent = chat.title || 'Conversation';
+
+  if (!chat.messages.length) {
+    if (welcome) {
+      welcome.hidden = false;
+      messages.append(welcome);
+    } else {
+      const freshWelcome = document.createElement('div');
+
+      freshWelcome.className = 'welcome';
+      freshWelcome.id = 'welcome';
+
+      freshWelcome.innerHTML =
+        '<div class="welcome-icon">✦</div>' +
+        '<h3>Good to have you here.</h3>' +
+        '<p>Ask a question, plan your day, or explore an idea.</p>';
+
+      messages.append(freshWelcome);
+    }
+
+    return;
+  }
+
+  chat.messages.forEach(message => {
+    addMessageNode(message, false);
+  });
+
+  messages.scrollTop = messages.scrollHeight;
+}
+
+function addMessageNode(message, scroll = true) {
+  const row = document.createElement('div');
+  row.className = `message ${message.role}`;
+
+  const label = document.createElement('div');
+  label.className = 'message-label';
+  label.textContent =
+    message.role === 'user' ? 'YOU' : 'J.A.R.V.I.S.';
+
+  const body = document.createElement('div');
+  body.textContent = message.content || '';
+
+  row.append(label, body);
+
+  if (message.role === 'assistant') {
+    const actions = document.createElement('div');
+    actions.className = 'message-actions';
+
+    const copy = document.createElement('button');
+    copy.textContent = 'COPY';
+
+    copy.onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(
+          message.content || body.textContent
+        );
+
+        toast('Copied');
+      } catch {
+        toast('Clipboard access unavailable');
+      }
+    };
+
+    const speak = document.createElement('button');
+    speak.textContent = 'READ ALOUD';
+    speak.onclick = () => {
+      speakText(message.content || body.textContent);
+    };
+
+    actions.append(copy, speak);
+    row.append(actions);
+  }
+
+  $('messages').append(row);
+
+  if (scroll) {
+    $('messages').scrollTop = $('messages').scrollHeight;
+  }
+
+  return body;
+}
+
+async function send() {
+  if (store.sending) return;
+
+  const input = $('messageInput');
+  const text = input.value.trim();
+
+  if (!text && !store.attachment) return;
+
+  store.sending = true;
+  $('sendBtn').disabled = true;
+
+  const chat = activeChat();
+
+  let message = text;
+
+  if (store.attachment) {
+    message +=
+      `${message ? '\n\n' : ''}Attached file: ` +
+      `${store.attachment.name}\n${store.attachment.content}`;
+  }
+
+  input.value = '';
+  input.style.height = 'auto';
+
+  const userMessage = {
+    role: 'user',
+    content: message
+  };
+
+  chat.messages.push(userMessage);
+
+  if (chat.messages.length === 1) {
+    chat.title = (
+      text || `File: ${store.attachment?.name || 'analysis'}`
+    ).slice(0, 42);
+  }
+
+  chat.updated = Date.now();
+
+  $('welcome')?.remove();
+
+  addMessageNode(userMessage);
+
+  store.attachment = null;
+  $('attachmentName').hidden = true;
+  $('attachmentName').textContent = '';
+
+  persist();
+  renderHistory();
+
+  $('thinking').hidden = false;
+  $('core').classList.add('speaking');
+
+  try {
+    const history = chat.messages.slice(-15, -1);
+
+    const result = await api('chat', {
+      message,
+      history,
+      studyMode: store.profile.studyMode
+    });
+
+    $('thinking').hidden = true;
+
+    const reply = String(
+      result.reply || 'I could not generate a response.'
+    );
+
+    const body = addMessageNode({
+      role: 'assistant',
+      content: ''
+    });
+
+    let visible = '';
+
+    for (let i = 0; i < reply.length; i += 3) {
+      visible += reply.slice(i, i + 3);
+      body.textContent = visible;
+
+      $('messages').scrollTop =
+        $('messages').scrollHeight;
+
+      await new Promise(resolve => setTimeout(resolve, 7));
+    }
+
+    chat.messages.push({
+      role: 'assistant',
+      content: reply
+    });
+
+    chat.updated = Date.now();
+
+    persist();
+
+    if (store.profile.autoSpeak) {
+      speakText(reply);
+    }
+
+  } catch (error) {
+    $('thinking').hidden = true;
+
+    const failure = `I ran into a problem: ${error.message}`;
+
+    addMessageNode({
+      role: 'assistant',
+      content: failure
+    });
+
+    chat.messages.push({
+      role: 'assistant',
+      content: failure
+    });
+
+    persist();
+
+  } finally {
+    store.sending = false;
+    $('sendBtn').disabled = false;
+    $('core').classList.remove('speaking');
+    input.focus();
+  }
+}
+
+function openView(view) {
+  $('hero').hidden = true;
+  $('chatPanel').hidden = true;
+  $('toolGrid').hidden = true;
+  $('workspaceView').hidden = false;
+
+  const titles = {
+    tasks: 'Tasks & daily planner',
+    memory: 'Memory vault',
+    reminders: 'Reminders',
+    settings: 'Preferences'
+  };
+
+  $('viewTitle').textContent = titles[view] || view;
+
+  $('viewEyebrow').textContent =
+    `J.A.R.V.I.S. / ${view.toUpperCase()}`;
+
+  if (view === 'tasks') renderTasks();
+  if (view === 'memory') renderMemories();
+  if (view === 'reminders') renderReminders();
+  if (view === 'settings') renderSettings();
+
+  document.querySelectorAll('.side-link[data-view]').forEach(button => {
+    button.classList.toggle(
+      'active',
+      button.dataset.view === view
+    );
+  });
+
+  closeSidebar();
+}
+
+function backChat() {
+  $('hero').hidden = false;
+  $('chatPanel').hidden = false;
+  $('toolGrid').hidden = false;
+  $('workspaceView').hidden = true;
+
+  document.querySelectorAll('.side-link[data-view]').forEach(button => {
+    button.classList.toggle(
+      'active',
+      button.dataset.view === 'chat'
+    );
+  });
+}
